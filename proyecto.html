@@ -69,6 +69,9 @@
       <li><a href="#evidencia-recuperada-y-validaciones-pendientes"
       id="toc-evidencia-recuperada-y-validaciones-pendientes">11.
       Evidencia recuperada y validaciones pendientes</a></li>
+      <li><a href="#registro-de-versión-y-vigencia"
+      id="toc-registro-de-versión-y-vigencia">12. Registro de versión y
+      vigencia</a></li>
       </ul></li>
       </ul>
     </nav>
@@ -88,23 +91,22 @@
       las etapas; el modelo estrella permite analizar medidas por fecha
       y, en atenciones, por paciente, convenio, servicio y hora.</p>
       <p>Esta guía integra las carpetas del proyecto, los procedimientos
-      SQL y la captura del flujo maestro proporcionada por el usuario.
-      La <a href="fel.html">documentación específica
-      de FEL</a> profundiza en sus reglas, instalación y
+      SQL y la captura del flujo maestro disponible entre los archivos
+      de documentación. La <a
+      href="fel.html">documentación específica de
+      FEL</a> profundiza en sus reglas, instalación y
       sincronización.</p>
-      <p><strong>Alcance de la evidencia:</strong> se revisaron los SQL,
-      la captura, los paquetes guardados del proyecto SSIS indicado en
-      conversaciones anteriores y los metadatos de los dos modelos
-      abiertos en Power BI Desktop el 07/12/2026. También se consultó la
-      documentación y conversaciones anteriores. Una sesión abierta de
-      Power BI puede contener cambios no guardados. Esta revisión no
-      ejecutó cargas, no comprobó la versión desplegada en SSISDB ni la
-      definición instalada en SQL Server y no verificó resultados
-      actuales de los KPI.</p>
-      <p>El <a href="visor.html?archivo=..%2FLEEME.txt">LEEME original</a> describe una
-      entrega anterior que situaba el maestro en una fase futura.
-      Después se construyó un maestro y sus archivos se encuentran en el
-      proyecto Visual Studio, fuera de <code>DW_HOSPITAL_SQL</code>.</p>
+      <p><strong>Alcance de la evidencia:</strong> la guía describe los
+      scripts SQL, la captura del flujo maestro, los paquetes guardados
+      y los metadatos de los modelos revisados en Power BI Desktop el
+      07/12/2026. No se comprobó la versión desplegada en SSISDB ni la
+      definición instalada en SQL Server, no se ejecutaron cargas y no
+      se verificaron resultados actuales de los KPI.</p>
+      <p>El <a href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2FLEEME.txt">LEEME original</a>
+      describe una entrega anterior que situaba el maestro en una fase
+      futura. Después se construyó un maestro y sus archivos se
+      encuentran en el proyecto Visual Studio, fuera de
+      <code>DW_HOSPITAL_SQL</code>.</p>
       <h2 id="arquitectura-general">2. Arquitectura general</h2>
       <pre class="text"><code>Oracle MV / DBAMV
    | consulta Oracle directa en el paquete actual
@@ -152,17 +154,58 @@ Oracle MV ---&gt; réplica ORACLE_DBAMV en SQL Server
     -&gt; EJECUTAR_DIM_FECHA
          +-&gt; EJECUTAR_ETL_03_FACT_FEL
          +-&gt; EJECUTAR_DIM_HORA -&gt; EJECUTAR_ETL_02_FACT_ATENCIONES</code></pre>
-      <p>Se examinó el proyecto <a
-      href="../../../source/repos/ETL_VentasHospitalDWCopiaSecured/">ETL_VentasHospitalDWCopiaSecured</a>,
-      identificado por el usuario en el chat previo. Su <a
-      href="visor.html?archivo=..%2F..%2F..%2Fsource%2Frepos%2FETL_VentasHospitalDWCopiaSecured%2FETL_00_MAESTRO.dtsx">maestro
-      guardado</a> contiene esas mismas conexiones entre tareas y llama
-      directamente a los cinco procedimientos de dimensión de
-      <code>SP_SQL</code>. Las dos ramas salen de fecha y pueden avanzar
-      en paralelo según el runtime; no se observa una dependencia de FEL
-      respecto de <code>ETL_02</code>. Antes de refrescar un informe que
-      dependa de ambas facts hay que comprobar ambas ramas. No se
-      observa una tarea de actualización Power BI en el maestro.</p>
+      <p>Se examinó el proyecto
+      <code>ETL_VentasHospitalDWCopiaSecured</code>, que incluye el <a
+      href="visor.html?archivo=..%2F..%2Fsource%2Frepos%2FETL_VentasHospitalDWCopiaSecured%2FETL_00_MAESTRO.dtsx">maestro
+      guardado</a>. Este paquete contiene esas mismas conexiones entre
+      tareas y llama directamente a los cinco procedimientos de
+      dimensión de <code>SP_SQL</code>. Las dos ramas salen de fecha y
+      pueden avanzar en paralelo según el runtime; no se observa una
+      dependencia de FEL respecto de <code>ETL_02</code>. Antes de
+      refrescar un informe que dependa de ambas facts hay que comprobar
+      ambas ramas. No se observa una tarea de actualización Power BI en
+      el maestro.</p>
+      <h3 id="construcción-de-los-datos-en-cada-ejecución">3.1
+      Construcción de los datos en cada ejecución</h3>
+      <p>El flujo se entiende mejor como dos recorridos que comparten
+      las dimensiones de fecha:</p>
+      <ol type="1">
+      <li><strong>Ingesta de atenciones:</strong>
+      <code>ETL_01_ATENCIONES_ORACLE</code> inicia un lote en
+      <code>DW_HOSPITAL_STAGING.ctl.ETL_CARGAS</code>, lee Oracle MV y
+      escribe el resultado en <code>landing.RAW_ATENCIONES</code>. Luego
+      llama al procedimiento que valida y tipa las filas en
+      <code>stg.STG_ATENCIONES</code>; los rechazos y eventos quedan en
+      las tablas de control.</li>
+      <li><strong>Preparación de dimensiones:</strong> el maestro
+      ejecuta paciente, convenio, servicio y fecha. Estas dimensiones
+      reúnen atributos de análisis y convierten las claves del origen a
+      claves del DW. Después ejecuta hora antes de cargar la fact de
+      atenciones.</li>
+      <li><strong>Rama de atenciones:</strong>
+      <code>ETL_02_CARGAR_FACT_ATENCIONES</code> ejecuta
+      <code>usp_CargarFactAtenciones</code>. El procedimiento toma STG,
+      resuelve las claves de las dimensiones y actualiza o inserta filas
+      en <code>FACT_ATENCIONES</code>.</li>
+      <li><strong>Rama FEL:</strong> <code>ETL_03_CARGAR_FACT_FEL</code>
+      ejecuta <code>usp_Cargar_FACT_FEL_DETALLE</code>, que consulta
+      <code>FEL.dbo.Dte</code> y <code>FEL.dbo.DteDetalle</code> y
+      sincroniza <code>FACT_FEL_DETALLE</code>. Esta rama no pasa por
+      <code>RAW_ATENCIONES</code> ni <code>STG_ATENCIONES</code>; solo
+      comparte <code>DIM_FECHA</code>. La preparación de la tabla con
+      <code>usp_Crear_FACT_FEL_DETALLE</code> es un paso aparte; no se
+      observa dentro del paquete maestro.</li>
+      <li><strong>Consumo:</strong> Power BI consulta la base limpia y
+      aplica las medidas DAX. El maestro guardado no muestra una tarea
+      de actualización de Power BI; validar las dos cargas y la
+      actualización del modelo por separado.</li>
+      </ol>
+      <p>El inventario observado en el explorador SQL Server muestra los
+      objetos de <code>DW_HOSPITAL</code> y
+      <code>DW_HOSPITAL_STAGING</code> descritos abajo. La lista de
+      objetos no demuestra que una carga haya corrido ni que las
+      definiciones estén actualizadas respecto de los scripts
+      locales.</p>
       <table>
       <colgroup>
       <col style="width: 50%" />
@@ -177,7 +220,7 @@ Oracle MV ---&gt; réplica ORACLE_DBAMV en SQL Server
       <tbody>
       <tr>
       <td><a
-      href="visor.html?archivo=..%2F..%2F..%2Fsource%2Frepos%2FETL_VentasHospitalDWCopiaSecured%2FETL_01_ATENCIONES_ORACLE.dtsx">ETL_01_ATENCIONES_ORACLE</a></td>
+      href="visor.html?archivo=..%2F..%2Fsource%2Frepos%2FETL_VentasHospitalDWCopiaSecured%2FETL_01_ATENCIONES_ORACLE.dtsx">ETL_01_ATENCIONES_ORACLE</a></td>
       <td>Inicia lote <code>ETL_ATENCIONES_ORACLE</code>, obtiene
       <code>ID_CARGA</code>; el flujo tiene origen ADO.NET de Oracle,
       componente de script y destino
@@ -187,7 +230,7 @@ Oracle MV ---&gt; réplica ORACLE_DBAMV en SQL Server
       </tr>
       <tr>
       <td><a
-      href="visor.html?archivo=..%2F..%2F..%2Fsource%2Frepos%2FETL_VentasHospitalDWCopiaSecured%2FETL_01_ATENCIONES_CSV.dtsx">ETL_01_ATENCIONES_CSV</a></td>
+      href="visor.html?archivo=..%2F..%2Fsource%2Frepos%2FETL_VentasHospitalDWCopiaSecured%2FETL_01_ATENCIONES_CSV.dtsx">ETL_01_ATENCIONES_CSV</a></td>
       <td>Alternativa CSV: registra lote, carga landing, marca
       <code>RAW_OK</code> y procesa STG; incluye tareas de error para
       las etapas indicadas en el paquete. No es el hijo que referencia
@@ -195,28 +238,25 @@ Oracle MV ---&gt; réplica ORACLE_DBAMV en SQL Server
       </tr>
       <tr>
       <td><a
-      href="visor.html?archivo=..%2F..%2F..%2Fsource%2Frepos%2FETL_VentasHospitalDWCopiaSecured%2FETL_02_CARGAR_FACT_ATENCIONES.dtsx">ETL_02_CARGAR_FACT_ATENCIONES</a></td>
+      href="visor.html?archivo=..%2F..%2Fsource%2Frepos%2FETL_VentasHospitalDWCopiaSecured%2FETL_02_CARGAR_FACT_ATENCIONES.dtsx">ETL_02_CARGAR_FACT_ATENCIONES</a></td>
       <td>Ejecuta <code>dbo.usp_CargarFactAtenciones</code> con
       resultado de una fila; mapea estado y conteos de insertadas,
       actualizadas y procesadas a variables SSIS.</td>
       </tr>
       <tr>
       <td><a
-      href="visor.html?archivo=..%2F..%2F..%2Fsource%2Frepos%2FETL_VentasHospitalDWCopiaSecured%2FETL_03_CARGAR_FACT_FEL.dtsx">ETL_03_CARGAR_FACT_FEL</a></td>
+      href="visor.html?archivo=..%2F..%2Fsource%2Frepos%2FETL_VentasHospitalDWCopiaSecured%2FETL_03_CARGAR_FACT_FEL.dtsx">ETL_03_CARGAR_FACT_FEL</a></td>
       <td>Ejecuta <code>dbo.usp_Cargar_FACT_FEL_DETALLE</code> sin
       parámetros ni mapeo de resultados visible. El procedimiento
       gestiona el control FEL.</td>
       </tr>
       </tbody>
       </table>
-      <p>Existe también <a
-      href="../../../source/repos/ETL_VentasHospitalDW/">otro proyecto
-      local</a>. No asumir que ambas copias, el diseñador con cambios
-      sin guardar y SSISDB sean idénticos. La inspección anterior en
-      chat señaló un problema de base de conexión al probar FEL y una
-      interrupción de red al cargar RAW; son hechos históricos, no una
-      prueba del estado actual. No se han vuelto a comprobar despliegue,
-      credenciales, permisos efectivos ni ejecuciones.</p>
+      <p>La captura del diseñador y los paquetes guardados describen
+      archivos del proyecto; por sí solos no acreditan qué versión está
+      desplegada ni el resultado de una ejecución. El despliegue y el
+      historial en SSISDB están pendientes de contraste con el entorno
+      correspondiente.</p>
       <h2 id="inventario-de-archivos-y-función">4. Inventario de
       archivos y función</h2>
       <table>
@@ -232,74 +272,82 @@ Oracle MV ---&gt; réplica ORACLE_DBAMV en SQL Server
       </thead>
       <tbody>
       <tr>
-      <td><a href="../01_STAGING/">01_STAGING</a></td>
+      <td><code>01_STAGING</code></td>
       <td><a
-      href="visor.html?archivo=..%2F01_STAGING%2FDW_HOSPITAL_STAGING_SQLServer2019.sql">Script
+      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2F01_STAGING%2FDW_HOSPITAL_STAGING_SQLServer2019.sql">Script
       de staging</a>: esquemas, tablas, índices, procedimiento de
       validación, vistas y ejemplo de lote.</td>
       </tr>
       <tr>
-      <td><a href="../02_DW/">02_DW</a></td>
+      <td><code>02_DW</code></td>
       <td><a
-      href="visor.html?archivo=..%2F02_DW%2F01_DW_HOSPITAL_ESTRUCTURA.sql">Estructura</a> de
-      cinco dimensiones y <code>FACT_ATENCIONES</code>; <a
-      href="visor.html?archivo=..%2F02_DW%2F02_DW_HOSPITAL_CARGAR_DIMENSIONES_DESDE_STG.sql">carga
+      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2F02_DW%2F01_DW_HOSPITAL_ESTRUCTURA.sql">Estructura</a>
+      de cinco dimensiones y <code>FACT_ATENCIONES</code>; <a
+      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2F02_DW%2F02_DW_HOSPITAL_CARGAR_DIMENSIONES_DESDE_STG.sql">carga
       incremental conjunta</a> de dimensiones desde staging.</td>
       </tr>
       <tr>
-      <td><a href="../03_OPERACION/">03_OPERACION</a></td>
+      <td><code>03_OPERACION</code></td>
       <td><a
-      href="visor.html?archivo=..%2F03_OPERACION%2F01_EJECUTAR_CARGA_FACT_ATENCIONES.sql">Invocación
+      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2F03_OPERACION%2F01_EJECUTAR_CARGA_FACT_ATENCIONES.sql">Invocación
       de la fact</a> y <a
-      href="visor.html?archivo=..%2F03_OPERACION%2F02_VALIDAR_ESTADO_DW.sql">validación del
-      DW</a>.</td>
+      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2F03_OPERACION%2F02_VALIDAR_ESTADO_DW.sql">validación
+      del DW</a>.</td>
       </tr>
       <tr>
-      <td><a href="../SP_SQL/">SP_SQL</a></td>
+      <td><code>SP_SQL</code></td>
       <td>Consulta Oracle, cinco procedimientos de dimensión, el
       procedimiento de fact de atenciones y dos actualizaciones de
       clasificación.</td>
       </tr>
       <tr>
-      <td><a href="./">04_DOCUMENTACION</a></td>
+      <td><code>04_DOCUMENTACION</code></td>
       <td>Esta guía, <a
       href="visor.html?archivo=Diseno_Modelo_Estrella_Hospital_FEL.dbml">diseño DBML</a>,
       <a
       href="visor.html?archivo=Diseno_Modelo_Estrella_Hospital_FEL.dbdiagram">configuración
-      visual del diagrama</a>, <a href="DW_HOSPITAL_DDL/">SQL FEL
-      copiados</a> y <a href="fel.html">guía
-      FEL</a>.</td>
+      visual del diagrama</a>, SQL FEL copiados en
+      <code>DW_HOSPITAL_DDL</code> y <a
+      href="fel.html">guía FEL</a>.</td>
+      </tr>
+      <tr>
+      <td><code>POWER_BI</code></td>
+      <td><a href="visor.html?archivo=POWER_BI%2FMedidas_Cubo_Seguros.dax.txt">Referencia
+      DAX</a> y <a
+      href="visor.html?archivo=POWER_BI%2FConsultas_Cubo_Seguros_PowerQuery.m.txt">referencia
+      Power Query</a>; no confirman la configuración instalada o
+      publicada.</td>
       </tr>
       <tr>
       <td>Raíz</td>
       <td>Scripts individuales de <a
-      href="visor.html?archivo=..%2FDIM_PACIENTE.sql">paciente</a>, <a
-      href="visor.html?archivo=..%2FDIM_CONVENIO.sql">convenio</a>, <a
-      href="visor.html?archivo=..%2FDIM_SERVICIO.sql">servicio</a>, <a
-      href="visor.html?archivo=..%2FDIM_FECHA.sql">fecha</a>, <a
-      href="visor.html?archivo=..%2FDIM_HORA.sql">hora</a> y <a
-      href="visor.html?archivo=..%2FFACT_ATENCIONES.sql">FACT_ATENCIONES</a>. Son
-      alternativas individuales de creación/carga o estructura, no
+      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2FDIM_PACIENTE.sql">paciente</a>, <a
+      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2FDIM_CONVENIO.sql">convenio</a>, <a
+      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2FDIM_SERVICIO.sql">servicio</a>, <a
+      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2FDIM_FECHA.sql">fecha</a>, <a
+      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2FDIM_HORA.sql">hora</a> y <a
+      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2FFACT_ATENCIONES.sql">FACT_ATENCIONES</a>.
+      Son alternativas individuales de creación/carga o estructura, no
       necesariamente una secuencia adicional que deba ejecutarse
       completa.</td>
       </tr>
       </tbody>
       </table>
       <p>El <a
-      href="visor.html?archivo=..%2FDW_HOSPITAL_STAGING_SQLServer2019%2520%25281%2529.sql">staging
+      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2FDW_HOSPITAL_STAGING_SQLServer2019%2520%25281%2529.sql">staging
       completo de la raíz</a> coincide por hash con el de
       <code>01_STAGING</code>. El <a
-      href="visor.html?archivo=..%2FDW_HOSPITAL_STAGING_SQLServer2019.sql">otro archivo de
-      staging de la raíz</a> es distinto y termina durante la definición
-      de objetos de control; no sustituye al script completo. No se debe
-      ejecutar cada copia o alternativa a ciegas: primero comparar con
-      los objetos y definiciones instaladas.</p>
+      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2FDW_HOSPITAL_STAGING_SQLServer2019.sql">otro
+      archivo de staging de la raíz</a> es distinto y termina durante la
+      definición de objetos de control; no sustituye al script completo.
+      No se debe ejecutar cada copia o alternativa a ciegas: primero
+      comparar con los objetos y definiciones instaladas.</p>
       <h2 id="extracción-y-staging-de-atenciones">5. Extracción y
       staging de atenciones</h2>
       <h3 id="oracle-y-archivo-de-entrada">5.1 Oracle y archivo de
       entrada</h3>
       <p>La <a
-      href="visor.html?archivo=..%2FSP_SQL%2FSELECT%2520S1.CD_ATENDIMENTO%2C%2520S1.sql">consulta
+      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2FSP_SQL%2FSELECT%2520S1.CD_ATENDIMENTO%2C%2520S1.sql">consulta
       Oracle</a> consulta tablas y vistas <code>DBAMV</code>, incluyendo
       <code>ATENDIME</code>, <code>PACIENTE</code>,
       <code>CONVENIO</code>, <code>ORI_ATE</code>,
@@ -449,9 +497,10 @@ Oracle MV ---&gt; réplica ORACLE_DBAMV en SQL Server
       insertadas.</p>
       <h2 id="modelo-estrella-de-dw_hospital">6. Modelo estrella de
       DW_HOSPITAL</h2>
-      <p>El <a href="visor.html?archivo=..%2F02_DW%2F01_DW_HOSPITAL_ESTRUCTURA.sql">script de
-      estructura</a> crea objetos ausentes, índices únicos y seis FK de
-      atenciones; no reconstruye una tabla ya existente. Sus
+      <p>El <a
+      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2F02_DW%2F01_DW_HOSPITAL_ESTRUCTURA.sql">script
+      de estructura</a> crea objetos ausentes, índices únicos y seis FK
+      de atenciones; no reconstruye una tabla ya existente. Sus
       definiciones fueron reconstruidas para la entrega descrita en el
       LEEME y deben contrastarse con el entorno real.</p>
       <table>
@@ -463,64 +512,137 @@ Oracle MV ---&gt; réplica ORACLE_DBAMV en SQL Server
       <thead>
       <tr>
       <th>Tabla</th>
-      <th>Grano / papel</th>
-      <th>Atributos o relación</th>
+      <th>Qué representa</th>
+      <th>Qué permite analizar / cómo se relaciona</th>
       </tr>
       </thead>
       <tbody>
       <tr>
-      <td><code>FACT_ATENCIONES</code></td>
-      <td>Una atención por <code>SISTEMA_ORIGEN + CD_ATENDIMENTO</code>;
-      <code>SK_ATENCION</code> es la PK.</td>
-      <td>FK a paciente, convenio, servicio, hora y fecha de atención;
-      fecha de alta es una segunda FK a fecha y puede ser NULL.</td>
-      </tr>
-      <tr>
       <td><code>DIM_PACIENTE</code></td>
-      <td>Un código de paciente; SK identity.</td>
-      <td>Nombre y estado activo. Contiene datos personales: restringir
-      su acceso.</td>
+      <td>Un paciente por código del sistema de origen; la clave del DW
+      es <code>SK_PACIENTE</code>.</td>
+      <td>Agrupa atenciones por paciente. Incluye nombre y estado
+      activo, por lo que contiene información personal y requiere acceso
+      restringido.</td>
       </tr>
       <tr>
       <td><code>DIM_CONVENIO</code></td>
-      <td>Un código de convenio; SK identity.</td>
-      <td>Nombre, tipo, particular/seguro, país y activo.</td>
+      <td>Un convenio/pagador por <code>CD_CONVENIO</code>, con clave
+      <code>SK_CONVENIO</code>.</td>
+      <td>Segmenta atenciones por nombre, clasificación
+      particular/seguro, país y estado. Las reglas de clasificación
+      deben mantenerse alineadas con negocio.</td>
       </tr>
       <tr>
       <td><code>DIM_SERVICIO</code></td>
-      <td>Un código de origen de atención; SK identity.</td>
-      <td>Descripción, tipo, sede, internamiento, categoría y
-      activo.</td>
+      <td>Un origen/tipo de atención por <code>CD_ORI_ATE</code>, con
+      clave <code>SK_SERVICIO</code>.</td>
+      <td>Permite analizar por descripción, tipo, sede, necesidad de
+      internamiento, categoría y estado.</td>
       </tr>
       <tr>
       <td><code>DIM_FECHA</code></td>
-      <td>Una fila por fecha; <code>SK_FECHA</code> en formato numérico
-      <code>AAAAMMDD</code>.</td>
-      <td>Año, mes, trimestre, semana ISO, día, fin de semana y
-      feriado.</td>
+      <td>Una fila por fecha calendario; <code>SK_FECHA</code> usa
+      formato <code>AAAAMMDD</code>.</td>
+      <td>Aporta año, mes, trimestre, semana, día, fin de semana y marca
+      de feriado. Es compartida por ambas facts; en atenciones sirve
+      para fecha de atención y, en una relación secundaria, fecha de
+      alta.</td>
       </tr>
       <tr>
       <td><code>DIM_HORA</code></td>
-      <td>Una fila por hora de 0 a 23.</td>
-      <td>Franja, marca de hora pico y, en la estructura consolidada,
-      orden de franja.</td>
+      <td>Una fila por hora del día, de 0 a 23.</td>
+      <td>Agrupa atenciones por hora y franja, y puede marcar horas pico
+      según la regla acordada.</td>
+      </tr>
+      <tr>
+      <td><code>FACT_ATENCIONES</code></td>
+      <td>Una atención por <code>SISTEMA_ORIGEN + CD_ATENDIMENTO</code>;
+      <code>SK_ATENCION</code> es la PK.</td>
+      <td>Registra duración e importes de atención/cuenta, hospital,
+      ajenos, factura, recibido, saldo, descuento y duplicata, más flags
+      de calidad y trazabilidad. Se relaciona con paciente, convenio,
+      servicio, hora y fecha.</td>
       </tr>
       <tr>
       <td><code>FACT_FEL_DETALLE</code></td>
-      <td>Una línea FEL por <code>ID_DETALLE</code>.</td>
-      <td>Solo FK a <code>DIM_FECHA</code>; no tiene FK a las demás
-      dimensiones ni a la fact de atenciones.</td>
+      <td>Una línea FEL por <code>DteDetalle.IdDetalle</code>.</td>
+      <td>Registra importes y atributos del documento. Su única FK
+      dimensional es <code>SK_FECHA_DTE</code>; no tiene FK a paciente,
+      convenio, servicio ni a <code>FACT_ATENCIONES</code>.</td>
       </tr>
       </tbody>
       </table>
+      <h3 id="inventario-físico-visible">6.1 Inventario físico
+      visible</h3>
+      <p>En el explorador de SQL Server se observan estos objetos:</p>
+      <table>
+      <colgroup>
+      <col style="width: 33%" />
+      <col style="width: 33%" />
+      <col style="width: 33%" />
+      </colgroup>
+      <thead>
+      <tr>
+      <th>Base de datos / esquema</th>
+      <th>Objetos visibles</th>
+      <th>Función en el proceso</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr>
+      <td><code>DW_HOSPITAL.dbo</code></td>
+      <td>Cinco dimensiones, <code>FACT_ATENCIONES</code>,
+      <code>FACT_FEL_DETALLE</code> y <code>sysdiagrams</code>.</td>
+      <td>Modelo analítico y metadatos de diagramas;
+      <code>sysdiagrams</code> no es una dimensión de análisis.</td>
+      </tr>
+      <tr>
+      <td><code>DW_HOSPITAL.dbo</code></td>
+      <td><code>usp_CargarDimPaciente</code>,
+      <code>usp_CargarDimConvenio</code>,
+      <code>usp_CargarDimServicio</code>,
+      <code>usp_CargarDimFecha</code>, <code>usp_CargarDimHora</code>,
+      <code>usp_CargarFactAtenciones</code>,
+      <code>usp_Crear_FACT_FEL_DETALLE</code> y
+      <code>usp_Cargar_FACT_FEL_DETALLE</code>.</td>
+      <td>Procedimientos visibles para poblar dimensiones, definir la
+      tabla FEL y cargar los dos hechos. La captura confirma su
+      presencia, no su definición ni una ejecución.</td>
+      </tr>
+      <tr>
+      <td><code>DW_HOSPITAL_STAGING.ctl</code></td>
+      <td><code>ETL_CARGAS</code>, <code>ETL_ERRORES</code>,
+      <code>ETL_LOG_DETALLE</code>.</td>
+      <td>Estado y conteos por lote, errores de validación y eventos
+      ETL.</td>
+      </tr>
+      <tr>
+      <td><code>DW_HOSPITAL_STAGING.landing</code></td>
+      <td><code>RAW_ATENCIONES</code>.</td>
+      <td>Conserva filas recibidas para el procesamiento de
+      atenciones.</td>
+      </tr>
+      <tr>
+      <td><code>DW_HOSPITAL_STAGING.stg</code></td>
+      <td><code>STG_ATENCIONES</code>.</td>
+      <td>Datos de atenciones tipados y validados que consume la carga
+      de la fact.</td>
+      </tr>
+      </tbody>
+      </table>
+      <p>Este inventario procede de una vista del explorador de objetos.
+      Para confirmar tipos, columnas, relaciones, restricciones y
+      versión instalada se deben consultar las definiciones SQL del
+      entorno; la vista no muestra el historial de ejecución.</p>
       <p>Las medidas de atención incluyen <code>DURACION_HORAS</code>,
       <code>VL_CUENTA_FAT</code>, <code>VL_HOSPITAL</code>,
       <code>VL_AJENOS</code>, <code>VL_DESCONTO</code>,
       <code>VL_FACTURA</code>, <code>VL_DUPLICATA</code>,
       <code>VL_RECEBIDO</code> y <code>VL_SALDO</code>, además de los
-      tres flags y la trazabilidad de carga. La definición de carga
-      agregada por el usuario se describe en la sección 8; corresponde
-      comprobarla contra la versión instalada.</p>
+      tres flags y la trazabilidad de carga. El procedimiento de carga
+      descrito en la sección 8 debe comprobarse contra la versión
+      instalada.</p>
       <p>La <a
       href="visor.html?archivo=Diseno_Modelo_Estrella_Hospital_FEL.dbml">definición del
       modelo DBML</a> representa ambas facts y sus relaciones; úsese
@@ -547,14 +669,14 @@ Oracle MV ---&gt; réplica ORACLE_DBAMV en SQL Server
       <tbody>
       <tr>
       <td><a
-      href="visor.html?archivo=..%2FSP_SQL%2Fdbo.usp_CargarDimPaciente.SQL">usp_CargarDimPaciente</a></td>
+      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2FSP_SQL%2Fdbo.usp_CargarDimPaciente.SQL">usp_CargarDimPaciente</a></td>
       <td>Desde <code>ORACLE_MV</code>, inserta códigos ausentes con
       nombre no vacío; para varios nombres usa <code>MAX</code> del
       nombre recortado. No actualiza pacientes existentes.</td>
       </tr>
       <tr>
       <td><a
-      href="visor.html?archivo=..%2FSP_SQL%2Fdbo.usp_CargarDimConvenio.SQL">usp_CargarDimConvenio</a></td>
+      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2FSP_SQL%2Fdbo.usp_CargarDimConvenio.SQL">usp_CargarDimConvenio</a></td>
       <td>Rechaza nombres distintos por código tras recortar extremos;
       actualiza e inserta preservando SK. Código 3 es particular, los
       demás seguro; BUPA/PAN-AMERICAN se clasifican
@@ -562,7 +684,7 @@ Oracle MV ---&gt; réplica ORACLE_DBAMV en SQL Server
       </tr>
       <tr>
       <td><a
-      href="visor.html?archivo=..%2FSP_SQL%2Fdbo.usp_CargarDimServicio.SQL">usp_CargarDimServicio</a></td>
+      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2FSP_SQL%2Fdbo.usp_CargarDimServicio.SQL">usp_CargarDimServicio</a></td>
       <td>Rechaza descripciones distintas por código y coincidencias con
       varias sedes; clasifica tipo, sede, internamiento y categoría;
       actualiza e inserta conservando SK. Hospital de día no requiere
@@ -570,7 +692,7 @@ Oracle MV ---&gt; réplica ORACLE_DBAMV en SQL Server
       </tr>
       <tr>
       <td><a
-      href="visor.html?archivo=..%2FSP_SQL%2Fdbo.usp_CargarDimFecha.SQL">usp_CargarDimFecha</a></td>
+      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2FSP_SQL%2Fdbo.usp_CargarDimFecha.SQL">usp_CargarDimFecha</a></td>
       <td>Inserta fechas faltantes del año actual y siguiente con
       feriado 0. El archivo define el mismo procedimiento dos veces; al
       ejecutarlo completo queda la segunda definición, que determina el
@@ -578,24 +700,26 @@ Oracle MV ---&gt; réplica ORACLE_DBAMV en SQL Server
       </tr>
       <tr>
       <td><a
-      href="visor.html?archivo=..%2FSP_SQL%2Fdbo.usp_CargarDimHora.SQL">usp_CargarDimHora</a></td>
+      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2FSP_SQL%2Fdbo.usp_CargarDimHora.SQL">usp_CargarDimHora</a></td>
       <td>Inserta horas faltantes 0–23 con cuatro franjas y
       <code>ES_HORA_PICO = 0</code>.</td>
       </tr>
       <tr>
-      <td><a href="visor.html?archivo=..%2FSP_SQL%2FupdateConvenio.sql">updateConvenio</a></td>
+      <td><a
+      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2FSP_SQL%2FupdateConvenio.sql">updateConvenio</a></td>
       <td>Actualiza la clasificación y activa <strong>todas</strong> las
       filas de convenio en una transacción. No es solo lectura.</td>
       </tr>
       <tr>
-      <td><a href="visor.html?archivo=..%2FSP_SQL%2FupdateServicio.sql">updateServicio</a></td>
+      <td><a
+      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2FSP_SQL%2FupdateServicio.sql">updateServicio</a></td>
       <td>Actualiza tipo, sede, internamiento, categoría y activo de
       <strong>todas</strong> las filas de servicio. Sus reglas no son
       idénticas a las del procedimiento de servicio.</td>
       </tr>
       <tr>
       <td><a
-      href="visor.html?archivo=..%2FSP_SQL%2FSELECT%2520S1.CD_ATENDIMENTO%2C%2520S1.sql">Consulta
+      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2FSP_SQL%2FSELECT%2520S1.CD_ATENDIMENTO%2C%2520S1.sql">Consulta
       Oracle</a></td>
       <td>Consulta de extracción descrita en la sección 5; es SQL
       Oracle, no un procedimiento de SQL Server.</td>
@@ -605,7 +729,7 @@ Oracle MV ---&gt; réplica ORACLE_DBAMV en SQL Server
       <p>Otras opciones tienen diferencias relevantes:</p>
       <ul>
       <li>La <a
-      href="visor.html?archivo=..%2F02_DW%2F02_DW_HOSPITAL_CARGAR_DIMENSIONES_DESDE_STG.sql">carga
+      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2F02_DW%2F02_DW_HOSPITAL_CARGAR_DIMENSIONES_DESDE_STG.sql">carga
       conjunta de 02_DW</a> solo inserta dimensiones faltantes y no
       actualiza existentes. Selecciona el paciente de actualización más
       reciente, no el <code>MAX</code> del procedimiento individual; usa
@@ -617,8 +741,8 @@ Oracle MV ---&gt; réplica ORACLE_DBAMV en SQL Server
       cargan o verifican datos. Por ejemplo, convenio y servicio
       insertan clasificaciones pendientes; el de fecha cubre 2026 y el
       de hora asigna pico 0. El script de <a
-      href="visor.html?archivo=..%2FFACT_ATENCIONES.sql">fact de raíz</a> solo define la
-      tabla si no existe.</li>
+      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2FFACT_ATENCIONES.sql">fact de raíz</a>
+      solo define la tabla si no existe.</li>
       <li>El <a
       href="visor.html?archivo=DW_HOSPITAL_DDL%2F05_Ajustar_Procedimiento_Cargar_DIM_CONVENIO.sql">ajuste
       FEL de convenio</a> redefine el mismo
@@ -638,11 +762,11 @@ Oracle MV ---&gt; réplica ORACLE_DBAMV en SQL Server
       <h2 id="carga-de-hechos-y-operación">8. Carga de hechos y
       operación</h2>
       <p><strong>Atenciones:</strong> <a
-      href="visor.html?archivo=..%2F03_OPERACION%2F01_EJECUTAR_CARGA_FACT_ATENCIONES.sql">03_OPERACION/01</a>
+      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2F03_OPERACION%2F01_EJECUTAR_CARGA_FACT_ATENCIONES.sql">03_OPERACION/01</a>
       comprueba que exista <code>dbo.usp_CargarFactAtenciones</code> en
       <code>DW_HOSPITAL</code> y lo ejecuta; no lo define. La definición
       aportada está en <a
-      href="visor.html?archivo=..%2FSP_SQL%2F%25E2%2580%258Bdbo.usp_CargarFactAtenciones.sql">usp_CargarFactAtenciones</a>.
+      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2FSP_SQL%2F%25E2%2580%258Bdbo.usp_CargarFactAtenciones.sql">usp_CargarFactAtenciones</a>.
       El nombre físico comienza con un carácter invisible; tenerlo en
       cuenta al buscarlo. El archivo usa <code>CREATE PROCEDURE</code>,
       no <code>CREATE OR ALTER</code>: ejecutarlo si ya existe el
@@ -684,7 +808,7 @@ Oracle MV ---&gt; réplica ORACLE_DBAMV en SQL Server
       <code>ETL_03</code> invoca ese nombre; aún debe compararse la
       versión realmente instalada y desplegada.</p>
       <p><strong>Validación:</strong> <a
-      href="visor.html?archivo=..%2F03_OPERACION%2F02_VALIDAR_ESTADO_DW.sql">03_OPERACION/02</a>
+      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2F03_OPERACION%2F02_VALIDAR_ESTADO_DW.sql">03_OPERACION/02</a>
       cuenta las cinco dimensiones y <code>FACT_ATENCIONES</code> y
       muestra si sus FK están deshabilitadas o no verificadas. No
       incluye <code>FACT_FEL_DETALLE</code>, ni valida conteos contra
@@ -693,7 +817,7 @@ Oracle MV ---&gt; réplica ORACLE_DBAMV en SQL Server
       <h3 id="cubo-de-seguros-hospitalario">9.1 Cubo de seguros
       hospitalario</h3>
       <p>El <a
-      href="../../Cubo/Cubo_Seguros_HospitalUpgrade.pbix">Cubo_Seguros_HospitalUpgrade.pbix</a>
+      href="../Cubo/Cubo_Seguros_HospitalUpgrade.pbix">Cubo_Seguros_HospitalUpgrade.pbix</a>
       está abierto en Desktop. El modelo observado importa
       <code>pbi.vw_FACT_ATENCIONES</code> y las cinco vistas
       <code>pbi.vw_DIM_*</code> desde <code>DW_HOSPITAL</code>. Sus seis
@@ -748,19 +872,28 @@ Oracle MV ---&gt; réplica ORACLE_DBAMV en SQL Server
       </tr>
       </tbody>
       </table>
+      <p>Se recibió un archivo de referencia DAX con 45 medidas
+      distribuidas en medidas base, gerencia financiera,
+      operaciones/calidad y tarjetas de texto. El archivo incluye su
+      código completo y está disponible en <a
+      href="visor.html?archivo=POWER_BI%2FMedidas_Cubo_Seguros.dax.txt">Medidas_Cubo_Seguros.dax.txt</a>.
+      No es una exportación del modelo: el encabezado indica que son
+      instrucciones para crear las medidas. Como el modelo abierto tenía
+      80, todavía falta confirmar si este conjunto corresponde a ese
+      mismo PBIX y cuáles son las otras medidas.</p>
       <p>El PBIX guardado contiene siete páginas: Resumen Ejecutivo,
       Gerencia Financiera, Seguros y Convenios, Operaciones, Cartera y
       Saldos, Calidad de Datos y Aseguradoras y Laboratorios. La <a
-      href="visor.html?archivo=..%2F..%2FCubo%2FDocumentacion_Proceso_Cubo_Hospitalario.md">documentación
+      href="visor.html?archivo=..%2FCubo%2FDocumentacion_Proceso_Cubo_Hospitalario.md">documentación
       previa del cubo</a> registra su migración, conciliaciones y
       decisiones históricas; los conteos de ese documento son una
       fotografía del 18/11/2026, no resultados actuales.</p>
       <h3 id="ventas-por-atención-dinámico">9.2 Ventas por atención
       dinámico</h3>
       <p>El <a
-      href="../../Estadisticas%20por%20ventas%20de%20atencion/VentasAtencion_Dinamico.pbix">PBIX
+      href="../Estadisticas%20por%20ventas%20de%20atencion/VentasAtencion_Dinamico.pbix">PBIX
       de ventas</a> y el <a
-      href="visor.html?archivo=..%2F..%2FEstadisticas%2520por%2520ventas%2520de%2520atencion%2FVentasAtencion_Dinamico.pbip">proyecto
+      href="visor.html?archivo=..%2FEstadisticas%2520por%2520ventas%2520de%2520atencion%2FVentasAtencion_Dinamico.pbip">proyecto
       PBIP</a> están fuera de este repositorio. El modelo abierto
       importa <code>Estadisticas_atenciones</code> mediante una consulta
       SQL sobre la base <code>ORACLE_DBAMV</code>, no desde
@@ -768,7 +901,7 @@ Oracle MV ---&gt; réplica ORACLE_DBAMV en SQL Server
       consulta contiene facturas y notas de crédito/débito desde
       01/01/2026 hasta el día actual, excluye ciertos estados/series y
       filtra al final atenciones nulas o cero. La <a
-      href="visor.html?archivo=..%2F..%2FEstadisticas%2520por%2520ventas%2520de%2520atencion%2FVentasAtencion_Dinamico.sql">consulta
+      href="visor.html?archivo=..%2FEstadisticas%2520por%2520ventas%2520de%2520atencion%2FVentasAtencion_Dinamico.sql">consulta
       guardada</a> documenta esas reglas. No asumir el mismo grano,
       filtros, fuente o totales que el cubo o la fact FEL.</p>
       <p>La tabla calculada <code>DimFecha</code> cubre años completos
@@ -821,7 +954,104 @@ Oracle MV ---&gt; réplica ORACLE_DBAMV en SQL Server
       importación: requieren actualización para leer cambios de origen.
       La revisión de metadatos no demuestra una actualización reciente
       ni que la conexión o seguridad publicadas sean las mismas.</p>
-      <h3 id="interpretación-y-controles">9.3 Interpretación y
+      <h3 id="glosario-de-kpi-observados">9.3 Glosario de KPI
+      observados</h3>
+      <p>Las fórmulas siguientes se observaron en los metadatos de los
+      modelos documentados. Describen el cálculo guardado, no una
+      aprobación financiera ni de negocio. El resultado depende de los
+      filtros activos y de que la carga y la actualización del modelo
+      hayan terminado correctamente.</p>
+      <table>
+      <colgroup>
+      <col style="width: 25%" />
+      <col style="width: 25%" />
+      <col style="width: 25%" />
+      <col style="width: 25%" />
+      </colgroup>
+      <thead>
+      <tr>
+      <th>KPI</th>
+      <th>Informe y fórmula observada</th>
+      <th>Grano / filtros</th>
+      <th>Pendiente de validar</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr>
+      <td>Total Atenciones</td>
+      <td>Cubo:
+      <code>DISTINCTCOUNT(FACT_ATENCIONES[CD_ATENDIMENTO])</code>.</td>
+      <td>Atención distinta en el contexto filtrado del informe.</td>
+      <td>Alcance de sistemas y definición de atención incluida.</td>
+      </tr>
+      <tr>
+      <td>Facturación Total</td>
+      <td>Cubo: <code>SUM(FACT_ATENCIONES[VL_CUENTA_FAT])</code>.</td>
+      <td>Suma del importe de atención; aplica los filtros activos del
+      modelo.</td>
+      <td>Moneda, tratamiento de remesas y aprobación de Finanzas.</td>
+      </tr>
+      <tr>
+      <td>Total Cobrado</td>
+      <td>Cubo: <code>SUM(FACT_ATENCIONES[VL_RECEBIDO])</code>.</td>
+      <td>Suma del importe recibido en el contexto filtrado.</td>
+      <td>Moneda, fecha de análisis y conciliación con origen.</td>
+      </tr>
+      <tr>
+      <td>Saldo Pendiente Limpio</td>
+      <td>Cubo: suma <code>VL_SALDO</code> solo para valores mayores que
+      cero.</td>
+      <td>Omite saldos cero y negativos; no es el saldo neto total.</td>
+      <td>Aceptación de la regla y tratamiento de créditos/saldos
+      negativos.</td>
+      </tr>
+      <tr>
+      <td>Facturado bruto / Facturación neta</td>
+      <td>Ventas: suma <code>MONTO_FACTURADO</code> /
+      <code>MONTO_NETO</code>.</td>
+      <td>Filas de <code>Estadisticas_atenciones</code>, por período,
+      atención y demás filtros del reporte.</td>
+      <td>Signos de notas, moneda y conciliación con Finanzas.</td>
+      </tr>
+      <tr>
+      <td>Total neto del periodo</td>
+      <td>Ventas: suma <code>TOTAL_MONTO_NETO</code>, calculado en la
+      consulta como neto de factura más neto de nota.</td>
+      <td>Filas de la consulta de ventas dentro de los filtros del
+      modelo.</td>
+      <td>Reglas de nota de crédito/débito y conciliación.</td>
+      </tr>
+      </tbody>
+      </table>
+      <p>El archivo de referencia del cubo contiene este catálogo de 45
+      medidas:</p>
+      <ul>
+      <li><strong>Base (3):</strong> <code>Total Atenciones</code>,
+      <code>Atenciones Con Saldo</code>,
+      <code>Atenciones Con Discrepancia</code>.</li>
+      <li><strong>Gerencia financiera (19):</strong> facturación
+      total/hospital/ajenos, monto facturado, cobrado, saldo
+      total/limpio, duplicatas, descuentos, tasas de
+      descuento/cobro/saldo, tickets promedio
+      general/asegurado/particular, porcentajes de facturación/saldo por
+      convenio y cobrado/facturación por fecha de alta. Los nombres y
+      DAX exactos están en el archivo enlazado.</li>
+      <li><strong>Operaciones y calidad (17):</strong> conteos por
+      hospitalización, emergencia, laboratorio, radiología, asegurados y
+      particulares; porcentaje asegurado; promedio/mediana de estancia
+      en hospitalización y emergencia; conteos y porcentajes de
+      estancias mayores de 72 h/6 h; porcentaje de discrepancia y conteo
+      de outliers de tiempo.</li>
+      <li><strong>Tarjetas de texto (6):</strong> tasas de
+      cobro/descuento, ticket promedio, facturación, saldo pendiente
+      limpio y total cobrado con formato visual.</li>
+      </ul>
+      <p>El cubo y el informe de ventas tienen fuentes, filtros y grano
+      distintos; sus importes no deben compararse directamente. La
+      moneda, el responsable nominal de aprobación y la fecha de corte
+      oficial de cada KPI quedan pendientes de confirmación. No se
+      presenta aquí ningún valor como resultado actual.</p>
+      <h3 id="interpretación-y-controles">9.4 Interpretación y
       controles</h3>
       <p>Además de las medidas observadas, existen estas posibilidades
       de análisis; no son automáticamente KPI oficiales ni cifras
@@ -877,6 +1107,112 @@ Oracle MV ---&gt; réplica ORACLE_DBAMV en SQL Server
       </tr>
       </tbody>
       </table>
+      <p>Los indicadores de Calidad de Datos de atenciones se calculan
+      con estas reglas del staging. Son alertas para revisar registros,
+      no conclusiones automáticas sobre errores de negocio:</p>
+      <table>
+      <colgroup>
+      <col style="width: 33%" />
+      <col style="width: 33%" />
+      <col style="width: 33%" />
+      </colgroup>
+      <thead>
+      <tr>
+      <th>Indicador</th>
+      <th>Regla documentada</th>
+      <th>Interpretación operativa</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr>
+      <td>Saldo negativo</td>
+      <td><code>VL_SALDO &lt; 0</code>.</td>
+      <td>Revisar contra recibos, notas y reglas financieras; un valor
+      negativo no confirma por sí solo un error.</td>
+      </tr>
+      <tr>
+      <td>Discrepancia</td>
+      <td><code>ABS(VL_CUENTA_FAT - (VL_HOSPITAL + VL_AJENOS)) &gt; 0.01</code>.</td>
+      <td>Diferencia mayor de un centavo entre cuenta y componentes
+      hospital/ajenos.</td>
+      </tr>
+      <tr>
+      <td>Duración atípica</td>
+      <td>Duración menor que cero o mayor de 720 horas.</td>
+      <td>Revisar horas de atención/alta y el umbral aprobado por
+      negocio.</td>
+      </tr>
+      <tr>
+      <td>Sin hora de alta</td>
+      <td><code>HR_ALTA2</code> ausente; la duración queda NULL.</td>
+      <td>No equivale a una duración atípica; confirmar si la atención
+      sigue abierta o el dato está incompleto.</td>
+      </tr>
+      </tbody>
+      </table>
+      <p><code>STG_OK</code> no garantiza que todas las filas hayan
+      pasado: revisar también <code>FILAS_RECHAZADAS</code> y
+      <code>ctl.ETL_ERRORES</code>. La captura de Calidad de Datos es
+      una instantánea y sus conteos no deben copiarse como estado
+      vigente.</p>
+      <h3 id="linaje-actualización-y-responsables">9.5 Linaje,
+      actualización y responsables</h3>
+      <table>
+      <colgroup>
+      <col style="width: 20%" />
+      <col style="width: 20%" />
+      <col style="width: 20%" />
+      <col style="width: 20%" />
+      <col style="width: 20%" />
+      </colgroup>
+      <thead>
+      <tr>
+      <th>Salida</th>
+      <th>Linaje documentado</th>
+      <th>Modo / frecuencia</th>
+      <th>Última actualización</th>
+      <th>Responsable</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr>
+      <td>Cubo de seguros</td>
+      <td>Oracle MV → SSIS → RAW/STG → dimensiones y
+      <code>FACT_ATENCIONES</code> → vistas <code>pbi.vw_*</code> →
+      modelo del cubo.</td>
+      <td>Power BI en modo Import; frecuencia por confirmar.</td>
+      <td>Pendiente de evidencia del historial de actualización
+      publicado.</td>
+      <td>Contacto nominal y aprobador de KPI pendientes.</td>
+      </tr>
+      <tr>
+      <td>Ventas por atención dinámico</td>
+      <td>Oracle MV → réplica <code>ORACLE_DBAMV</code> → consulta SQL
+      <code>Estadisticas_atenciones</code> → modelo del informe.</td>
+      <td>Power BI en modo Import; frecuencia de réplica y actualización
+      por confirmar.</td>
+      <td>Pendiente de evidencia del historial de actualización
+      publicado y de la réplica.</td>
+      <td>Contacto nominal pendiente.</td>
+      </tr>
+      <tr>
+      <td>Hecho FEL</td>
+      <td><code>FEL.dbo.Dte</code> + <code>FEL.dbo.DteDetalle</code> →
+      SSIS/procedimiento FEL → <code>FACT_FEL_DETALLE</code> →
+      <code>DIM_FECHA</code>.</td>
+      <td>El paquete guardado invoca la carga; programación productiva
+      por confirmar.</td>
+      <td>Pendiente de evidencia en SSISDB y control ETL.</td>
+      <td>DBA/operador y responsable de negocio pendientes de
+      identificar.</td>
+      </tr>
+      </tbody>
+      </table>
+      <p>En los dos modelos de Power BI revisados no se observó
+      <code>FACT_FEL_DETALLE</code>; no se documenta un informe
+      consumidor de esa fact. La última actualización, frecuencia y
+      responsables solo se deben completar con evidencia de Power BI
+      Service/SSISDB y confirmación de los responsables.</p>
       <p>En el diseño SQL la dimensión de fecha puede relacionarse con
       ambas facts, pero convenio, paciente, servicio y hora no filtran
       FEL mediante las FK del diseño. En los dos modelos abiertos no se
@@ -888,6 +1224,129 @@ Oracle MV ---&gt; réplica ORACLE_DBAMV en SQL Server
       fuente, grano, filtros, moneda, manejo de NULL, fecha de corte y
       responsable de validación. Proteger nombres de pacientes, clientes
       y NIT de acuerdo con permisos y políticas del hospital.</p>
+      <h3 id="referencia-de-power-query-y-diferencias-por-resolver">9.6
+      Referencia de Power Query y diferencias por resolver</h3>
+      <p>El archivo <a
+      href="visor.html?archivo=POWER_BI%2FConsultas_Cubo_Seguros_PowerQuery.m.txt">Consultas_Cubo_Seguros_PowerQuery.m.txt</a>
+      contiene bloques para seis consultas:
+      <code>RAW_VentasHospital</code>, <code>FACT_ATENCIONES</code>,
+      <code>DIM_CONVENIO</code>, <code>DIM_SERVICIO</code>,
+      <code>DIM_FECHA</code> y <code>DIM_HORA</code>. Es una receta de
+      consultas entregada para crear en Power BI Desktop; no se ha
+      confirmado como el Power Query guardado en el PBIX abierto o
+      publicado. El PBIX vigente consulta la base de datos limpia y
+      muestra los resultados con medidas DAX. El linaje observado en el
+      modelo identifica <code>DW_HOSPITAL</code> y las vistas
+      <code>pbi.vw_*</code>; la receta CSV se conserva como referencia
+      separada.</p>
+      <table>
+      <colgroup>
+      <col style="width: 33%" />
+      <col style="width: 33%" />
+      <col style="width: 33%" />
+      </colgroup>
+      <thead>
+      <tr>
+      <th>Tema</th>
+      <th>Lo que expresa el archivo</th>
+      <th>Qué falta confirmar antes de tratarlo como vigente</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr>
+      <td>Origen y linaje vigente</td>
+      <td>El PBIX actual consulta la base de datos limpia; los metadatos
+      revisados identifican vistas <code>pbi.vw_*</code> de
+      <code>DW_HOSPITAL</code>, cuyos resultados alimentan las medidas
+      DAX.</td>
+      <td>Para que otro equipo pueda reproducir la conexión, registrar
+      el nombre del servidor, base, vistas/consulta exactas y
+      configuración publicada, sin incluir credenciales.</td>
+      </tr>
+      <tr>
+      <td>Receta Power Query CSV</td>
+      <td>Lee <code>ventasHospital.csv</code>, delimitado por punto y
+      coma, desde una ruta fija local y transforma el CSV directamente
+      en tablas del modelo.</td>
+      <td>Es una referencia separada; no describe el origen del PBIX
+      actual. No usarla para documentar la configuración
+      productiva.</td>
+      </tr>
+      <tr>
+      <td>Atenciones distintas</td>
+      <td>Las medidas cuentan
+      <code>DISTINCTCOUNT(CD_ATENDIMENTO)</code>.</td>
+      <td>Confirmar que el código es único en todo el modelo o filtrar
+      también por <code>SISTEMA_ORIGEN</code>.</td>
+      </tr>
+      <tr>
+      <td>Convenios</td>
+      <td>El código 3 se marca particular; los demás, seguro.
+      BUPA/PAN-AMERICAN se etiquetan internacionales y el resto
+      Guatemala.</td>
+      <td>Validar la lista y las reglas con Finanzas; son
+      clasificaciones escritas en la consulta.</td>
+      </tr>
+      <tr>
+      <td>Servicios</td>
+      <td>El tipo y sede se asignan buscando textos dentro de
+      <code>DS_ORI_ATE</code>; internamiento depende del tipo
+      hospitalización.</td>
+      <td>Aprobar catálogo, prioridad de reglas y tratamiento de
+      descripciones no reconocidas.</td>
+      </tr>
+      <tr>
+      <td>Fecha y hora</td>
+      <td><code>DIM_FECHA</code> cubre solo 2026 y lleva una lista fija
+      de feriados; <code>DIM_HORA</code> define pico de 07–11 y
+      14–18.</td>
+      <td>Acordar calendario oficial, rango futuro, semana del año y
+      criterio de hora pico; las horas pico difieren de otras
+      alternativas documentadas.</td>
+      </tr>
+      <tr>
+      <td>Duración y umbrales</td>
+      <td>La consulta calcula duración desde atención hasta alta; el DAX
+      excluye outliers y aplica umbrales de 72 h para hospitalización y
+      6 h para emergencia.</td>
+      <td>Confirmar precisión, umbrales, servicios incluidos y
+      aprobación de Operaciones.</td>
+      </tr>
+      <tr>
+      <td>Denominadores</td>
+      <td>Las tasas usan <code>DIVIDE(..., ..., 0)</code> y devuelven
+      cero si el denominador está vacío o es cero.</td>
+      <td>Confirmar si cero debe distinguirse de un dato no
+      disponible.</td>
+      </tr>
+      <tr>
+      <td>Moneda</td>
+      <td>Seis medidas de texto anteponen <code>Q</code> al
+      importe.</td>
+      <td>Confirmar moneda y conversión en la fuente; el formato visual
+      no demuestra que todos los valores estén en quetzales.</td>
+      </tr>
+      <tr>
+      <td>Datos personales</td>
+      <td>La consulta <code>RAW_VentasHospital</code> incluye
+      <code>NM_PACIENTE</code>.</td>
+      <td>Confirmar que la consulta auxiliar no se carga al modelo y
+      restringir el acceso al CSV y a los datos importados.</td>
+      </tr>
+      </tbody>
+      </table>
+      <p>Las medidas de atención cuentan <code>CD_ATENDIMENTO</code> sin
+      incorporar <code>SISTEMA_ORIGEN</code> en el
+      <code>DISTINCTCOUNT</code>; confirmar unicidad del código en el
+      modelo. Las tasas, filtros particulares/asegurados y los umbrales
+      son reglas codificadas en el DAX y requieren aprobación de los
+      dueños de negocio.</p>
+      <p>El linaje actual se documenta como consulta a la base limpia de
+      <code>DW_HOSPITAL</code>, cuyos resultados usa el modelo junto con
+      las medidas DAX. La consulta CSV se conserva como receta
+      alternativa y no se presenta como fuente productiva. Queda por
+      registrar el texto exacto de la consulta y la vista de conexión
+      publicada para completar la trazabilidad reproducible.</p>
       <h2 id="secuencia-de-preparación-y-control">10. Secuencia de
       preparación y control</h2>
       <ol type="1">
@@ -913,6 +1372,105 @@ Oracle MV ---&gt; réplica ORACLE_DBAMV en SQL Server
       <li>Revisar la semántica y seguridad del modelo Power BI, validar
       KPI con negocio y solo entonces distribuir resultados.</li>
       </ol>
+      <h3 id="seguimiento-operativo-y-guía-de-diagnóstico">10.1
+      Seguimiento operativo y guía de diagnóstico</h3>
+      <p>No hay evidencia incorporada de ejecuciones productivas, por lo
+      que el estado actual se registra como pendiente:</p>
+      <table>
+      <colgroup>
+      <col style="width: 33%" />
+      <col style="width: 33%" />
+      <col style="width: 33%" />
+      </colgroup>
+      <thead>
+      <tr>
+      <th>Proceso</th>
+      <th>Evidencia que debe revisarse</th>
+      <th>Estado documentado</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr>
+      <td>Atenciones: ETL_01, dimensiones y ETL_02</td>
+      <td>Historial de ambas tareas/ramas en SSISDB; lote, errores y
+      conteos en <code>ctl.ETL_CARGAS</code> y
+      <code>ctl.ETL_ERRORES</code>.</td>
+      <td>Última ejecución y resultado pendientes de confirmar.</td>
+      </tr>
+      <tr>
+      <td>FEL: ETL_03</td>
+      <td>Historial en SSISDB; carga <code>ETL_FACT_FEL</code> y
+      conteos, incluyendo eliminaciones, en control ETL.</td>
+      <td>Última ejecución y resultado pendientes de confirmar.</td>
+      </tr>
+      <tr>
+      <td>Cubo de seguros</td>
+      <td>Historial de actualización del modelo publicado y su fecha de
+      corte.</td>
+      <td>Última actualización y programación pendientes.</td>
+      </tr>
+      <tr>
+      <td>Ventas dinámico</td>
+      <td>Historial de actualización del modelo y vigencia de la réplica
+      <code>ORACLE_DBAMV</code>.</td>
+      <td>Última actualización y programación pendientes.</td>
+      </tr>
+      </tbody>
+      </table>
+      <p>Guía inicial ante incidencias, sin sustituir el procedimiento
+      interno aprobado:</p>
+      <table>
+      <colgroup>
+      <col style="width: 33%" />
+      <col style="width: 33%" />
+      <col style="width: 33%" />
+      </colgroup>
+      <thead>
+      <tr>
+      <th>Síntoma</th>
+      <th>Revisión inicial</th>
+      <th>Escalamiento</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr>
+      <td>Falla una carga SSIS</td>
+      <td>Registrar paquete, entorno, hora, <code>ID_CARGA</code>,
+      estado y mensaje; comparar con el historial de SSISDB y la
+      configuración efectiva.</td>
+      <td>Operación ETL y DBA; contactos nominales pendientes. No
+      reintentar hasta entender la etapa fallida.</td>
+      </tr>
+      <tr>
+      <td>Lote queda <code>STG_OK</code> con rechazos o sin filas en la
+      fact</td>
+      <td>Revisar conteos, <code>ctl.ETL_ERRORES</code>, dimensiones
+      faltantes y las fechas relacionadas con los
+      <code>INNER JOIN</code> de la carga.</td>
+      <td>Responsable de DW/ETL y dueño de datos. Evitar incluir datos
+      personales en evidencias.</td>
+      </tr>
+      <tr>
+      <td>La carga FEL informa muchas eliminaciones o caída fuerte de
+      filas</td>
+      <td>Detener nuevos reintentos y comprobar integridad/completitud
+      de la fuente filtrada y la misma ventana de corte.</td>
+      <td>DBA y responsable FEL/Finanzas antes de ejecutar otra
+      sincronización.</td>
+      </tr>
+      <tr>
+      <td>Informe desactualizado o diferente de la fuente</td>
+      <td>Confirmar fecha y resultado de actualización, filtros, modo
+      Import, fuente efectiva y estado de la réplica cuando
+      corresponda.</td>
+      <td>Responsable del modelo Power BI, equipo ETL y Finanzas para
+      conciliaciones.</td>
+      </tr>
+      </tbody>
+      </table>
+      <p>Los nombres, teléfonos y canales de escalamiento deben añadirse
+      después de confirmarlos con el hospital; no se inventan en esta
+      guía.</p>
       <p>Consultas iniciales de lectura, sujetas a permisos y existencia
       de objetos:</p>
       <pre class="sql"><code>-- Lotes y errores, sin exponer nombres de pacientes.
@@ -972,43 +1530,122 @@ WHERE S.SISTEMA_ORIGEN = &#39;ORACLE_MV&#39;;</code></pre>
       sin autorización.</p>
       <h2 id="evidencia-recuperada-y-validaciones-pendientes">11.
       Evidencia recuperada y validaciones pendientes</h2>
-      <p>Ya se localizaron los paquetes guardados, el SQL de la fact y
-      los dos informes. Lo pendiente no es volver a buscarlos, sino
-      contrastar:</p>
+      <p>Las siguientes son validaciones pendientes; no prueban que
+      exista un defecto ni describen necesariamente el estado actual de
+      producción. En esta revisión se describieron archivos y modelos
+      disponibles, pero no se accedió a SSISDB, no se consultó la
+      instancia SQL Server y no se ejecutaron cargas. Para cerrar cada
+      punto, registrar fuente, fecha, entorno, resultado y responsable
+      cuando se disponga de esa evidencia; marcarlo como pendiente si no
+      se puede verificar.</p>
       <ol type="1">
-      <li><strong>Despliegue y ejecución:</strong> comparar los archivos
-      guardados con los paquetes publicados en SSISDB, la configuración
-      efectiva de conexiones, permisos y el historial de ambas ramas. La
-      captura y el XML no demuestran que la última ejecución haya
-      concluido correctamente. Un error histórico de red al insertar en
-      RAW no demuestra que exista hoy.</li>
-      <li><strong>Procedimientos instalados:</strong> comparar el SQL
-      local de atenciones, FEL y dimensiones con las definiciones de la
-      instancia. Las versiones locales de dimensión no necesariamente
-      son las mismas que las publicadas.</li>
-      <li><strong>Consulta y alcance:</strong> la revisión de remesas
-      del apartado 5.1 es una comparación concreta de posiciones de
-      columnas, no una afirmación de que todos los KPI estén mal.
-      Seleccionar casos representativos con Finanzas, conciliar los
-      importes entre etapas y acordar la ventana de actualización de
-      registros antiguos. La documentación anterior registra que
-      Finanzas aceptó diferencias históricas de un cierre; eso no
-      demuestra que se haya validado esta correspondencia
-      específica.</li>
-      <li><strong>Completitud de la fact:</strong> revisar atenciones de
-      STG sin dimensiones, sin fact y altas sin correspondencia de
-      fecha, además de rechazos. La carga puede terminar sin error y
-      omitir filas por los <code>INNER JOIN</code>.</li>
-      <li><strong>Power BI:</strong> comparar lo abierto con lo
-      guardado/publicado, fecha de actualización, acceso y filtros;
-      revisar resultados y fórmulas completas con negocio. El informe de
-      ventas depende también de que la réplica <code>ORACLE_DBAMV</code>
-      esté actualizada, independientemente de las dos facts.</li>
-      <li><strong>Reglas operativas:</strong> validar feriados futuros,
-      horas pico y precisión de duración. La documentación histórica
-      señala redondeo de duración a dos decimales y posibles efectos en
-      umbrales.</li>
+      <li><strong>Despliegue y ejecución real de SSIS:</strong> comparar
+      los <code>.dtsx</code> guardados y la captura con el proyecto
+      desplegado en SSISDB, sus configuraciones efectivas, permisos e
+      historial de ejecución de las dos ramas. La captura del diseñador
+      no demuestra una ejecución exitosa. Solicitar acceso o evidencia
+      al responsable.</li>
+      <li><strong>Versiones instaladas:</strong> contrastar
+      procedimientos de <code>SP_SQL</code>,
+      <code>DW_HOSPITAL_DDL</code> y alternativas individuales/conjuntas
+      de dimensiones contra las definiciones instaladas en SQL Server.
+      Registrar diferencias sin divulgar credenciales y confirmar con el
+      DBA qué versión está vigente.</li>
+      <li><strong>Conciliación de extracción Oracle:</strong> en la rama
+      de remesas del <code>UNION ALL</code> descrita en 5.1, contrastar
+      las posiciones de los importes con Finanzas mediante casos
+      individuales y de remesa, a una misma fecha de corte. Acordar
+      además cómo se actualizan registros antiguos fuera de la ventana
+      de 30 días. La observación del código no confirma un error
+      financiero ni cuantifica su impacto.</li>
+      <li><strong>Completitud y calidad de atenciones:</strong> por
+      lote, comparar RAW, STG, dimensiones y fact; revisar rechazos,
+      filas sin dimensiones, atenciones sin fact y altas sin fecha. Usar
+      los controles de la sección 10 y complementar con evidencia de
+      ejecución autorizada.</li>
+      <li><strong>Conciliación y operación FEL:</strong> contrastar
+      <code>ID_DETALLE</code>, filtros, importes y clasificaciones de
+      las dos ramas del script 02 con la fuente FEL para la misma
+      ventana de corte. Revisar fechas, moneda, anulaciones,
+      inserciones, actualizaciones y eliminaciones. La protección contra
+      fuente vacía no detecta una fuente incompleta pero no vacía;
+      coordinar con el DBA antes de cualquier carga.</li>
+      <li><strong>KPI, actualización y seguridad de Power BI:</strong>
+      comparar modelos abiertos, guardados y publicados; validar las
+      referencias DAX y Power Query de 9.6 contra el PBIX/modelo
+      instalado, y documentar grano, filtros, moneda, última
+      actualización, permisos y aprobación de negocio. Revisar también
+      el PBIP/modelo y SQL de ventas, así como el estado de la réplica
+      <code>ORACLE_DBAMV</code> con sus responsables. Los informes
+      tienen orígenes y filtros distintos; las capturas no certifican
+      KPI actuales o aprobados.</li>
+      <li><strong>Reglas operativas:</strong> confirmar con negocio el
+      calendario oficial de feriados, los criterios de horas pico, la
+      precisión de duración y los umbrales DAX de estancia. Las
+      referencias de fechas contienen una lista fija de feriados 2026;
+      eso no equivale al calendario oficial. Las reglas documentadas
+      requieren aprobación del responsable correspondiente.</li>
+      <li><strong>Capturas y trazabilidad visual:</strong> la captura de
+      «Calidad de Datos» se incluye en la galería como referencia
+      visual. Las capturas no son datos en vivo ni certifican resultados
+      actuales; revisar su contenido antes de distribuir la
+      documentación fuera del uso local previsto.</li>
       </ol>
+      <p>No ejecutar cargas, alterar bases ni acceder a entornos
+      productivos sin autorización explícita. No trasladar credenciales
+      ni datos personales a nuevos archivos. Los paquetes, capturas,
+      modelos y SQL pueden contener información interna: revisar su
+      contenido antes de compartirlos.</p>
+      <h2 id="registro-de-versión-y-vigencia">12. Registro de versión y
+      vigencia</h2>
+      <table>
+      <colgroup>
+      <col style="width: 50%" />
+      <col style="width: 50%" />
+      </colgroup>
+      <thead>
+      <tr>
+      <th>Elemento</th>
+      <th>Registro actual</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr>
+      <td>Revisión de esta documentación</td>
+      <td>07/12/2026. Describe las fuentes documentales revisadas; no
+      acredita la instalación productiva.</td>
+      </tr>
+      <tr>
+      <td>Versión/commit de los paquetes SSIS</td>
+      <td>Identificador de publicación pendiente de registrar junto con
+      el artefacto desplegado.</td>
+      </tr>
+      <tr>
+      <td>Versión instalada de procedimientos SQL</td>
+      <td>Pendiente de cotejar con la instancia y el DBA
+      responsable.</td>
+      </tr>
+      <tr>
+      <td>Versión de modelos publicados en Power BI</td>
+      <td>Workspace, versión y fecha de actualización pendientes de
+      confirmar.</td>
+      </tr>
+      <tr>
+      <td>Referencias DAX y Power Query recibidas</td>
+      <td>Copias documentales incluidas en <code>POWER_BI/</code>; su
+      presencia no confirma que estén instaladas en el modelo.</td>
+      </tr>
+      <tr>
+      <td>Entorno validado y responsable de aprobación</td>
+      <td>Pendientes de identificar para cada ambiente y KPI.</td>
+      </tr>
+      </tbody>
+      </table>
+      <p>Al liberar una modificación, registrar el identificador de
+      commit o etiqueta, los archivos incluidos, el entorno de destino,
+      la fecha de despliegue y quién validó el resultado. Mantener
+      separados los cambios en archivos locales, los despliegues
+      SSIS/SQL y las versiones publicadas de Power BI.</p>
     </article>
     <div class="article-end"><span class="brand-mark brand-mark-small" aria-hidden="true">CM</span><div><strong>Centro Médico</strong><span>Documentación del data warehouse hospitalario</span></div></div>
   </div>

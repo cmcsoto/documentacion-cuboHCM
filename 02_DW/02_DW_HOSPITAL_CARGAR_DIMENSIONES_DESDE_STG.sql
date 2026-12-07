@@ -1,0 +1,159 @@
+/*=============================================================================
+  Carga incremental segura de dimensiones desde DW_HOSPITAL_STAGING.stg.STG_ATENCIONES
+  - Solo INSERTA claves de negocio que todavía no existen.
+  - No actualiza ni elimina dimensiones existentes.
+  - No reinicia ni asigna manualmente SK identity.
+  - Ejecutar después del script 01 y de tener STG_ATENCIONES cargada.
+=============================================================================*/
+USE [DW_HOSPITAL];
+GO
+SET NOCOUNT ON;
+SET XACT_ABORT ON;
+GO
+
+IF DB_ID(N'DW_HOSPITAL_STAGING') IS NULL
+    THROW 52001, 'No existe DW_HOSPITAL_STAGING.', 1;
+IF OBJECT_ID(N'DW_HOSPITAL_STAGING.stg.STG_ATENCIONES', N'U') IS NULL
+    THROW 52002, 'No existe DW_HOSPITAL_STAGING.stg.STG_ATENCIONES.', 1;
+GO
+
+BEGIN TRY
+    BEGIN TRANSACTION;
+
+    /* DIM_FECHA: genera días faltantes entre la menor y mayor fecha de STG.
+       SK_FECHA = AAAAMMDD. ES_FERIADO_GT queda en DEFAULT 0 para nuevas fechas;
+       incorporar calendario oficial de feriados en una actualización controlada. */
+    DECLARE @FechaMin DATE, @FechaMax DATE, @Fecha DATE;
+    SELECT @FechaMin=MIN(DT_ATENDIMENTO), @FechaMax=MAX(DT_ATENDIMENTO)
+    FROM DW_HOSPITAL_STAGING.stg.STG_ATENCIONES;
+    IF @FechaMin IS NOT NULL
+    BEGIN
+        SET @Fecha=@FechaMin;
+        WHILE @Fecha<=@FechaMax
+        BEGIN
+            IF NOT EXISTS (SELECT 1 FROM dbo.DIM_FECHA WHERE FECHA=@Fecha)
+            BEGIN
+                DECLARE @DiaSemana TINYINT = CONVERT(TINYINT, (DATEDIFF(DAY, CONVERT(DATE,'19000101'), @Fecha) % 7) + 1);
+                INSERT dbo.DIM_FECHA
+                (SK_FECHA, FECHA, ANIO, MES, NOMBRE_MES, TRIMESTRE, SEMANA_ANIO, DIA,
+                 DIA_SEMANA_NUM, DIA_SEMANA, ES_FIN_SEMANA)
+                VALUES
+                (CONVERT(INT, CONVERT(CHAR(8), @Fecha, 112)), @Fecha, YEAR(@Fecha), MONTH(@Fecha),
+                 CASE MONTH(@Fecha) WHEN 1 THEN N'Enero' WHEN 2 THEN N'Febrero' WHEN 3 THEN N'Marzo'
+                   WHEN 4 THEN N'Abril' WHEN 5 THEN N'Mayo' WHEN 6 THEN N'Junio'
+                   WHEN 7 THEN N'Julio' WHEN 8 THEN N'Agosto' WHEN 9 THEN N'Septiembre'
+                   WHEN 10 THEN N'Octubre' WHEN 11 THEN N'Noviembre' ELSE N'Diciembre' END,
+                 DATEPART(QUARTER,@Fecha), DATEPART(ISO_WEEK,@Fecha), DAY(@Fecha), @DiaSemana,
+                 CASE @DiaSemana WHEN 1 THEN N'Lunes' WHEN 2 THEN N'Martes' WHEN 3 THEN N'Miércoles'
+                   WHEN 4 THEN N'Jueves' WHEN 5 THEN N'Viernes' WHEN 6 THEN N'Sábado' ELSE N'Domingo' END,
+                 CASE WHEN @DiaSemana IN (6,7) THEN 1 ELSE 0 END);
+            END;
+            SET @Fecha=DATEADD(DAY,1,@Fecha);
+        END;
+    END;
+
+    /* DIM_HORA: 24 horas, mismas reglas de Power Query acordadas. */
+    ;WITH H AS
+    (
+        SELECT 0 AS HORA UNION ALL SELECT HORA+1 FROM H WHERE HORA<23
+    )
+    INSERT dbo.DIM_HORA(SK_HORA,HORA_NUM,FRANJA,ES_HORA_PICO,ORDEN_FRANJA)
+    SELECT CONVERT(TINYINT,HORA), CONVERT(TINYINT,HORA),
+           CASE WHEN HORA<6 THEN N'MADRUGADA (00-05)'
+                WHEN HORA<12 THEN N'MAÑANA (06-11)'
+                WHEN HORA<18 THEN N'TARDE (12-17)' ELSE N'NOCHE (18-23)' END,
+           CASE WHEN (HORA BETWEEN 7 AND 11) OR (HORA BETWEEN 14 AND 18) THEN 1 ELSE 0 END,
+           CASE WHEN HORA<=5 THEN 1 WHEN HORA<=11 THEN 2 WHEN HORA<=17 THEN 3 ELSE 4 END
+    FROM H
+    WHERE NOT EXISTS (SELECT 1 FROM dbo.DIM_HORA D WHERE D.SK_HORA=H.HORA)
+    OPTION (MAXRECURSION 24);
+
+    /* DIM_PACIENTE: toma un nombre no vacío por código, priorizando la atención
+       con fecha de última actualización más reciente. Solo inserta códigos nuevos. */
+    ;WITH P AS
+    (
+        SELECT CD_PACIENTE, NULLIF(LTRIM(RTRIM(NM_PACIENTE)),N'') AS NM_PACIENTE,
+               ROW_NUMBER() OVER(PARTITION BY CD_PACIENTE ORDER BY FECHA_ULTIMA_ACT DESC, CD_ATENDIMENTO DESC) AS RN
+        FROM DW_HOSPITAL_STAGING.stg.STG_ATENCIONES
+        WHERE CD_PACIENTE IS NOT NULL AND NULLIF(LTRIM(RTRIM(NM_PACIENTE)),N'') IS NOT NULL
+    )
+    INSERT dbo.DIM_PACIENTE(CD_PACIENTE,NM_PACIENTE,ACTIVO)
+    SELECT P.CD_PACIENTE, LEFT(P.NM_PACIENTE,100), 1
+    FROM P
+    WHERE P.RN=1 AND NOT EXISTS
+      (SELECT 1 FROM dbo.DIM_PACIENTE D WHERE D.CD_PACIENTE=P.CD_PACIENTE);
+
+    /* DIM_CONVENIO: reglas de negocio documentadas del proyecto.
+       Código 3 = particular; BUPA/PAN-AMERICAN = internacional. */
+    ;WITH C AS
+    (
+        SELECT TRY_CONVERT(INT,CD_CONVENIO) AS CD_CONVENIO,
+               MAX(NM_CONVENIO) AS NM_CONVENIO
+        FROM DW_HOSPITAL_STAGING.stg.STG_ATENCIONES
+        WHERE TRY_CONVERT(INT,CD_CONVENIO) IS NOT NULL
+        GROUP BY TRY_CONVERT(INT,CD_CONVENIO)
+    )
+    INSERT dbo.DIM_CONVENIO(CD_CONVENIO,NM_CONVENIO,TIPO_CONVENIO,ES_PARTICULAR,ES_SEGURO,PAIS_ORIGEN,ACTIVO)
+    SELECT C.CD_CONVENIO, LEFT(C.NM_CONVENIO,250),
+           CASE WHEN C.CD_CONVENIO=3 THEN N'PARTICULAR' ELSE N'SEGURO_MEDICO' END,
+           CASE WHEN C.CD_CONVENIO=3 THEN 1 ELSE 0 END,
+           CASE WHEN C.CD_CONVENIO=3 THEN 0 ELSE 1 END,
+           CASE WHEN UPPER(C.NM_CONVENIO) LIKE N'%BUPA%' OR UPPER(C.NM_CONVENIO) LIKE N'%PAN-AMERICAN%' THEN N'Internacional' ELSE N'Guatemala' END,
+           1
+    FROM C
+    WHERE NOT EXISTS (SELECT 1 FROM dbo.DIM_CONVENIO D WHERE D.CD_CONVENIO=C.CD_CONVENIO);
+
+    /* DIM_SERVICIO: clasificaciones y sedes según las reglas M recuperadas.
+       Solo se insertan códigos que no existen. */
+    ;WITH S AS
+    (
+        SELECT CD_ORI_ATE, MAX(DS_ORI_ATE) AS DS_ORI_ATE
+        FROM DW_HOSPITAL_STAGING.stg.STG_ATENCIONES
+        GROUP BY CD_ORI_ATE
+    ), R AS
+    (
+        SELECT CD_ORI_ATE, DS_ORI_ATE,
+          CASE WHEN UPPER(DS_ORI_ATE) LIKE N'%HOSPITALIZACION%' THEN N'HOSPITALIZACION'
+               WHEN UPPER(DS_ORI_ATE) LIKE N'%EMERGENCIA%' THEN N'EMERGENCIA'
+               WHEN UPPER(DS_ORI_ATE) LIKE N'%LABORATORIO%' OR UPPER(DS_ORI_ATE) LIKE N'%LAB %' THEN N'LABORATORIO'
+               WHEN UPPER(DS_ORI_ATE) LIKE N'%RADIOLOGIA%' THEN N'RADIOLOGIA'
+               WHEN UPPER(DS_ORI_ATE) LIKE N'%CONSULTA%' THEN N'CONSULTA'
+               WHEN UPPER(DS_ORI_ATE) LIKE N'%FISIOTERAPIA%' THEN N'FISIOTERAPIA'
+               WHEN UPPER(DS_ORI_ATE) LIKE N'%FARMACO%' THEN N'FARMACIA'
+               WHEN UPPER(DS_ORI_ATE) LIKE N'%PREVENGA%' OR UPPER(DS_ORI_ATE) LIKE N'%AMBULATORIO%' THEN N'AMBULATORIO'
+               ELSE N'OTRO' END AS TIPO_SERVICIO,
+          CASE WHEN UPPER(DS_ORI_ATE) LIKE N'%CONDADO%' OR UPPER(DS_ORI_ATE) LIKE N'%CONCEPCION%' THEN N'CONDADO CONCEPCION'
+               WHEN UPPER(DS_ORI_ATE) LIKE N'%CAYALA%' OR UPPER(DS_ORI_ATE) LIKE N'%CARDALES%' THEN N'CARDALES CAYALA'
+               WHEN UPPER(DS_ORI_ATE) LIKE N'%XELA%' THEN N'XELA'
+               WHEN UPPER(DS_ORI_ATE) LIKE N'%ESCUINTLA%' THEN N'ESCUINTLA'
+               WHEN UPPER(DS_ORI_ATE) LIKE N'%NARANJO%' THEN N'NARANJO'
+               WHEN UPPER(DS_ORI_ATE) LIKE N'%VILLA HERMOSA%' THEN N'VILLA HERMOSA'
+               WHEN UPPER(DS_ORI_ATE) LIKE N'%ROOSEVELT%' THEN N'ROOSEVELT'
+               WHEN UPPER(DS_ORI_ATE) LIKE N'%SAN LUCAS%' THEN N'SAN LUCAS'
+               WHEN UPPER(DS_ORI_ATE) LIKE N'%SAN CRISTOBAL%' OR UPPER(DS_ORI_ATE) LIKE N'%MIX SAN%' THEN N'SAN CRISTOBAL'
+               WHEN UPPER(DS_ORI_ATE) LIKE N'%SANTA CLARA%' THEN N'SANTA CLARA'
+               WHEN UPPER(DS_ORI_ATE) LIKE N'%ATANASIO%' THEN N'ATANASIO'
+               WHEN UPPER(DS_ORI_ATE) LIKE N'%METRONORTE%' THEN N'METRONORTE'
+               WHEN UPPER(DS_ORI_ATE) LIKE N'%AMERICAS%' THEN N'AMERICAS'
+               WHEN UPPER(DS_ORI_ATE) LIKE N'%LA QUINTA%' THEN N'LA QUINTA'
+               ELSE N'CENTRAL' END AS SEDE
+        FROM S
+    )
+    INSERT dbo.DIM_SERVICIO(CD_ORI_ATE,DS_ORI_ATE,TIPO_SERVICIO,SEDE,REQUIERE_INTERNAMIENTO,CATEGORIA,ACTIVO)
+    SELECT R.CD_ORI_ATE, LEFT(R.DS_ORI_ATE,250), R.TIPO_SERVICIO, R.SEDE,
+           CASE WHEN R.TIPO_SERVICIO=N'HOSPITALIZACION' THEN 1 ELSE 0 END,
+           CASE WHEN R.TIPO_SERVICIO IN (N'HOSPITALIZACION',N'EMERGENCIA',N'FISIOTERAPIA') THEN N'TRATAMIENTO'
+                WHEN R.TIPO_SERVICIO IN (N'LABORATORIO',N'RADIOLOGIA') THEN N'DIAGNOSTICO'
+                WHEN R.TIPO_SERVICIO=N'CONSULTA' THEN N'CONSULTA' ELSE N'APOYO' END,
+           1
+    FROM R
+    WHERE NOT EXISTS (SELECT 1 FROM dbo.DIM_SERVICIO D WHERE D.CD_ORI_ATE=R.CD_ORI_ATE);
+
+    COMMIT TRANSACTION;
+    PRINT N'Carga incremental de dimensiones finalizada. No se actualizaron ni eliminaron registros existentes.';
+END TRY
+BEGIN CATCH
+    IF XACT_STATE()<>0 ROLLBACK TRANSACTION;
+    THROW;
+END CATCH;
+GO

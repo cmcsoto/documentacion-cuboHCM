@@ -9,6 +9,7 @@
             <a class="button button-secondary" href="modelo.html">Modelo estrella <span aria-hidden="true">↗</span></a>
             <a class="button button-secondary" href="informes.html">Vistas Power BI <span aria-hidden="true">↗</span></a>
             <a class="button button-secondary" href="proyecto.html">Ir a la documentación <span aria-hidden="true">↗</span></a>
+            <a class="button button-secondary" href="#estado-operativo">Estado operativo <span aria-hidden="true">↗</span></a>
           </div>
         </div>
         <div class="hero-aside" aria-label="Etapas documentadas">
@@ -18,6 +19,23 @@
           <div class="hero-step"><span>03</span><div><strong>Modelo analítico</strong><small>Dimensiones · Hechos</small></div></div>
           <div class="hero-step"><span>04</span><div><strong>Información</strong><small>Power BI · KPI</small></div></div>
         </div>
+      </div>
+    </section>
+
+    <section class="architecture page-width" id="estado-operativo">
+      <div class="section-heading">
+        <div><p class="section-kicker">SEGUIMIENTO</p><h2>Estado operativo documentado</h2></div>
+        <p>Resumen de lo que está descrito y de la evidencia que falta confirmar.</p>
+      </div>
+      <div class="diagram-card">
+        <div class="diagram-top"><div><strong>Últimas ejecuciones y actualizaciones</strong><span>Historial consultado el 07/12/2026; el sitio no consulta producción en tiempo real.</span></div><span class="diagram-badge">CORTE 07/12/2026</span></div>
+        <div class="status-summary">
+          <div class="status-item"><strong>Atenciones</strong><span>Oracle MV → RAW/STG → dimensiones → FACT_ATENCIONES</span><small>Maestro SSISDB exitoso el 07/12 a las 12:00. El historial también registra fallos hasta el 04/12 a las 12:00.</small></div>
+          <div class="status-item"><strong>Facturación FEL</strong><span>Procedimiento instalado; `ETL_03` aparece en los archivos locales</span><small>No se encontró job Agent ni ejecución FEL en SSISDB; la rama no apareció en el maestro desplegado consultado.</small></div>
+          <div class="status-item"><strong>Cubo de seguros</strong><span>Vistas de DW_HOSPITAL → modelo Power BI en modo Import</span><small>ETL de origen exitoso el 07/12 a las 12:00. Actualización publicada del PBIX: pendiente.</small></div>
+          <div class="status-item"><strong>Ventas por atención</strong><span>Réplica ORACLE_DBAMV → consulta SQL → modelo Power BI en modo Import</span><small>Job de réplica exitoso el 07/12 a las 12:12; actualización publicada del PBIX: pendiente.</small></div>
+        </div>
+        <div class="status-footer"><a class="button button-primary" href="proyecto.html">Ver glosario, linaje y guía de diagnóstico <span aria-hidden="true">↗</span></a></div>
       </div>
     </section>
 

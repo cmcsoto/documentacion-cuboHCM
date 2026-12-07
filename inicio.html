@@ -39,6 +39,7 @@
             <a class="button button-secondary" href="modelo.html">Modelo estrella <span aria-hidden="true">↗</span></a>
             <a class="button button-secondary" href="informes.html">Vistas Power BI <span aria-hidden="true">↗</span></a>
             <a class="button button-secondary" href="proyecto.html">Ir a la documentación <span aria-hidden="true">↗</span></a>
+            <a class="button button-secondary" href="#estado-operativo">Estado operativo <span aria-hidden="true">↗</span></a>
           </div>
         </div>
         <div class="hero-aside" aria-label="Etapas documentadas">
@@ -48,6 +49,23 @@
           <div class="hero-step"><span>03</span><div><strong>Modelo analítico</strong><small>Dimensiones · Hechos</small></div></div>
           <div class="hero-step"><span>04</span><div><strong>Información</strong><small>Power BI · KPI</small></div></div>
         </div>
+      </div>
+    </section>
+
+    <section class="architecture page-width" id="estado-operativo">
+      <div class="section-heading">
+        <div><p class="section-kicker">SEGUIMIENTO</p><h2>Estado operativo documentado</h2></div>
+        <p>Resumen de lo que está descrito y de la evidencia que falta confirmar.</p>
+      </div>
+      <div class="diagram-card">
+        <div class="diagram-top"><div><strong>Últimas ejecuciones y actualizaciones</strong><span>El sitio es documental; no consulta datos de producción en tiempo real.</span></div><span class="diagram-badge">PENDIENTE DE EVIDENCIA</span></div>
+        <div class="status-summary">
+          <div class="status-item"><strong>Atenciones</strong><span>Oracle MV → ETL_01 → RAW/STG → dimensiones y FACT_ATENCIONES</span><small>Última ejecución productiva: pendiente de confirmar en SSISDB.</small></div>
+          <div class="status-item"><strong>Facturación FEL</strong><span>FEL → ETL_03 → FACT_FEL_DETALLE</span><small>Última ejecución productiva: pendiente de confirmar en SSISDB y control ETL.</small></div>
+          <div class="status-item"><strong>Cubo de seguros</strong><span>Vistas de DW_HOSPITAL → modelo Power BI en modo Import</span><small>Frecuencia y última actualización publicada: pendientes.</small></div>
+          <div class="status-item"><strong>Ventas por atención</strong><span>Réplica ORACLE_DBAMV → consulta SQL → modelo Power BI en modo Import</span><small>Vigencia de réplica, frecuencia y última actualización: pendientes.</small></div>
+        </div>
+        <div class="status-footer"><a class="button button-primary" href="proyecto.html">Ver glosario, linaje y guía de diagnóstico <span aria-hidden="true">↗</span></a></div>
       </div>
     </section>
 

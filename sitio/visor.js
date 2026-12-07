@@ -13,9 +13,15 @@
   document.getElementById('file-name').textContent = name;
   document.getElementById('file-path').textContent = `Ruta: ${decodeURIComponent(key)}`;
   const original = document.getElementById('file-original');
+  const content = document.getElementById('file-content');
+  if (file.available === false) {
+    const notice = document.createElement('p');
+    notice.textContent = file.text;
+    content.append(notice);
+    return;
+  }
   original.href = key;
   original.hidden = false;
-  const content = document.getElementById('file-content');
   if (file.sql) {
     content.innerHTML = file.highlighted;
   } else {

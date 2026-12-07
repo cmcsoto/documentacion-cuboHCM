@@ -1,0 +1,448 @@
+// ============================================================
+// ETL - CUBO DE DATOS DE SEGUROS
+// Archivo fuente: ventasHospital.csv  (separador ;)
+// Instrucciones:
+//   1. En Power BI Desktop: Transformar datos > Editor avanzado
+//   2. Crear una consulta nueva por cada bloque de abajo
+//   3. Nombre de cada consulta = el comentario de título
+// ============================================================
+
+
+// ============================================================
+// PASO 0 - FUENTE BASE (usada internamente por todas las demás)
+// Nombre de la consulta: RAW_VentasHospital
+// ============================================================
+let
+    Fuente = Csv.Document(
+        File.Contents("C:\Users\csoto\Documents\Cubo\ventasHospital.csv"),
+        [
+            Delimiter    = ";",
+            Columns      = 19,
+            Encoding     = 1252,   // Windows-1252 — cubre tildes y ñ del español
+            QuoteStyle   = QuoteStyle.Csv
+        ]
+    ),
+
+    // Promover primera fila como encabezados
+    ConEncabezados = Table.PromoteHeaders(Fuente, [PromoteAllScalars = true]),
+
+    // Tipos base — todo texto primero para no perder datos en conversiones
+    TiposTexto = Table.TransformColumnTypes(ConEncabezados, {
+        {"CD_ATENDIMENTO",  type text},
+        {"CD_PACIENTE",     type text},
+        {"NM_PACIENTE",     type text},
+        {"DT_ATENDIMENTO",  type text},
+        {"HR_ATENDIMENTO",  type text},
+        {"DT_ALTA",         type text},
+        {"HR_ALTA2",        type text},
+        {"CD_CONVENIO",     type text},
+        {"NM_CONVENIO",     type text},
+        {"CD_ORI_ATE",      type text},
+        {"DS_ORI_ATE",      type text},
+        {"VL_DESCONTO",     type text},
+        {"VL_CUENTA_FAT",   type text},
+        {"VL_HOSPITAL",     type text},
+        {"VL_FACTURA",      type text},
+        {"VL_AJENOS",       type text},
+        {"VL_DUPLICATA",    type text},
+        {"VL_RECEBIDO",     type text},
+        {"VL_SALDO",        type text}
+    })
+in
+    TiposTexto
+
+
+// ============================================================
+// TABLA 1 - FACT_ATENCIONES
+// Nombre de la consulta: FACT_ATENCIONES
+// ============================================================
+let
+    Fuente = RAW_VentasHospital,
+
+    // --- Convertir tipos numéricos ---
+    ConNumericos = Table.TransformColumnTypes(Fuente, {
+        {"CD_ATENDIMENTO",  Int64.Type},
+        {"CD_PACIENTE",     Int64.Type},
+        {"CD_CONVENIO",     Int64.Type},
+        {"CD_ORI_ATE",      Int64.Type},
+        {"VL_DESCONTO",     type number},
+        {"VL_CUENTA_FAT",   type number},
+        {"VL_HOSPITAL",     type number},
+        {"VL_FACTURA",      type number},
+        {"VL_AJENOS",       type number},
+        {"VL_DUPLICATA",    type number},
+        {"VL_RECEBIDO",     type number},
+        {"VL_SALDO",        type number}
+    }),
+
+    // --- Convertir fechas/horas ---
+    // DT_ATENDIMENTO viene como "2026-02-09 00:00:00.000" → date
+    // HR_ATENDIMENTO viene como "2026-02-09 05:10:13.000" → datetime
+    // DT_ALTA        viene como "2026-02-10 00:00:00.000" → date  (puede ser nulo)
+    // HR_ALTA2       viene como "2026-02-10 21:35:39.000" → datetime (puede ser nulo)
+
+    ConFechas = Table.TransformColumns(ConNumericos, {
+        {"DT_ATENDIMENTO", each if _ = null or _ = "" then null
+            else Date.From(DateTime.FromText(Text.Start(_, 19))),
+            type date},
+        {"HR_ATENDIMENTO", each if _ = null or _ = "" then null
+            else DateTime.FromText(Text.Start(_, 19)),
+            type datetime},
+        {"DT_ALTA",  each if _ = null or _ = "" then null
+            else Date.From(DateTime.FromText(Text.Start(_, 19))),
+            type date},
+        {"HR_ALTA2", each if _ = null or _ = "" then null
+            else DateTime.FromText(Text.Start(_, 19)),
+            type datetime}
+    }),
+
+    // --- SK_FECHA_ATE: formato YYYYMMDD como entero ---
+    ConSkFechaAte = Table.AddColumn(ConFechas, "SK_FECHA_ATE",
+        each if [DT_ATENDIMENTO] = null then null
+             else Date.Year([DT_ATENDIMENTO]) * 10000
+                + Date.Month([DT_ATENDIMENTO]) * 100
+                + Date.Day([DT_ATENDIMENTO]),
+        Int64.Type),
+
+    // --- SK_FECHA_ALTA: null si no hay alta ---
+    ConSkFechaAlta = Table.AddColumn(ConSkFechaAte, "SK_FECHA_ALTA",
+        each if [DT_ALTA] = null then null
+             else Date.Year([DT_ALTA]) * 10000
+                + Date.Month([DT_ALTA]) * 100
+                + Date.Day([DT_ALTA]),
+        Int64.Type),
+
+    // --- SK_HORA_ATE: hora del día (0-23) desde HR_ATENDIMENTO ---
+    ConSkHora = Table.AddColumn(ConSkFechaAlta, "SK_HORA_ATE",
+        each if [HR_ATENDIMENTO] = null then null
+             else Time.Hour(DateTime.Time([HR_ATENDIMENTO])),
+        Int64.Type),
+
+    // --- DURACION_HORAS: diferencia en horas (null si no hay HR_ALTA2) ---
+    ConDuracion = Table.AddColumn(ConSkHora, "DURACION_HORAS",
+        each if [HR_ALTA2] = null or [HR_ATENDIMENTO] = null then null
+             else Duration.TotalHours([HR_ALTA2] - [HR_ATENDIMENTO]),
+        type number),
+
+    // --- FLAGS DE CALIDAD ---
+    ConFlagSaldo = Table.AddColumn(ConDuracion, "FLAG_SALDO_NEGATIVO",
+        each [VL_SALDO] < 0,
+        type logical),
+
+    ConFlagDisc = Table.AddColumn(ConFlagSaldo, "FLAG_DISCREPANCIA",
+        each Number.Abs([VL_CUENTA_FAT] - ([VL_HOSPITAL] + [VL_AJENOS])) > 0.01,
+        type logical),
+
+    ConFlagOutlier = Table.AddColumn(ConFlagDisc, "FLAG_OUTLIER_TIEMPO",
+        each if [DURACION_HORAS] = null then false
+             else [DURACION_HORAS] < 0 or [DURACION_HORAS] > 720,
+        type logical),
+
+    // --- Seleccionar y ordenar solo las columnas del modelo ---
+    ColumnasFinal = Table.SelectColumns(ConFlagOutlier, {
+        "CD_ATENDIMENTO",
+        "CD_PACIENTE",
+        "SK_FECHA_ATE",
+        "SK_FECHA_ALTA",
+        "SK_CONVENIO",
+        "SK_SERVICIO",        // viene de DIM_SERVICIO via merge (ver abajo)
+        "SK_HORA_ATE",
+        "HR_ATENDIMENTO",
+        "HR_ALTA2",
+        "DURACION_HORAS",
+        "VL_CUENTA_FAT",
+        "VL_HOSPITAL",
+        "VL_AJENOS",
+        "VL_DESCONTO",
+        "VL_FACTURA",
+        "VL_DUPLICATA",
+        "VL_RECEBIDO",
+        "VL_SALDO",
+        "FLAG_SALDO_NEGATIVO",
+        "FLAG_DISCREPANCIA",
+        "FLAG_OUTLIER_TIEMPO"
+    }),
+
+    // --- Reemplazar SK_CONVENIO con la PK de DIM_CONVENIO ---
+    // Power BI maneja las relaciones automáticamente por CD_CONVENIO y CD_ORI_ATE
+    // No hace falta un merge manual — el modelo de relaciones lo resuelve.
+    // CD_CONVENIO y CD_ORI_ATE actúan como FK naturales.
+    // Si prefieres surrogate keys, activa los merges comentados abajo.
+
+    // Agregar CD_ORI_ATE y CD_CONVENIO directamente como FK naturales
+    ConFKNaturales = Table.AddColumn(ConFlagOutlier, "SK_SERVICIO",
+        each [CD_ORI_ATE], Int64.Type),
+
+    FactFinal = Table.SelectColumns(ConFKNaturales, {
+        "CD_ATENDIMENTO",
+        "CD_PACIENTE",
+        "SK_FECHA_ATE",
+        "SK_FECHA_ALTA",
+        "CD_CONVENIO",        // FK natural a DIM_CONVENIO
+        "CD_ORI_ATE",         // FK natural a DIM_SERVICIO
+        "SK_HORA_ATE",
+        "HR_ATENDIMENTO",
+        "HR_ALTA2",
+        "DURACION_HORAS",
+        "VL_CUENTA_FAT",
+        "VL_HOSPITAL",
+        "VL_AJENOS",
+        "VL_DESCONTO",
+        "VL_FACTURA",
+        "VL_DUPLICATA",
+        "VL_RECEBIDO",
+        "VL_SALDO",
+        "FLAG_SALDO_NEGATIVO",
+        "FLAG_DISCREPANCIA",
+        "FLAG_OUTLIER_TIEMPO"
+    })
+in
+    FactFinal
+
+
+// ============================================================
+// TABLA 2 - DIM_CONVENIO
+// Nombre de la consulta: DIM_CONVENIO
+// ============================================================
+let
+    Fuente = RAW_VentasHospital,
+
+    // Conservar solo las columnas del convenio
+    SoloConvenio = Table.SelectColumns(Fuente, {"CD_CONVENIO", "NM_CONVENIO"}),
+
+    // Eliminar duplicados
+    Unicos = Table.Distinct(SoloConvenio),
+
+    // Convertir tipos
+    ConTipos = Table.TransformColumnTypes(Unicos, {
+        {"CD_CONVENIO", Int64.Type},
+        {"NM_CONVENIO", type text}
+    }),
+
+    // Ordenar por código
+    Ordenado = Table.Sort(ConTipos, {{"CD_CONVENIO", Order.Ascending}}),
+
+    // Surrogate key (índice desde 1)
+    ConSK = Table.AddIndexColumn(Ordenado, "SK_CONVENIO", 1, 1, Int64.Type),
+
+    // Columnas enriquecidas — completar manualmente en Power Query o en Excel auxiliar
+    ConTipoConvenio = Table.AddColumn(ConSK, "TIPO_CONVENIO",
+        each if [CD_CONVENIO] = 3 then "PARTICULAR"
+             else "SEGURO_MEDICO",   // ajustar por convenio según lista de Finanzas
+        type text),
+
+    ConEsParticular = Table.AddColumn(ConTipoConvenio, "ES_PARTICULAR",
+        each [CD_CONVENIO] = 3,
+        type logical),
+
+    ConEsSeguro = Table.AddColumn(ConEsParticular, "ES_SEGURO",
+        each [CD_CONVENIO] <> 3,
+        type logical),
+
+    ConPais = Table.AddColumn(ConEsSeguro, "PAIS_ORIGEN",
+        each if Text.Contains([NM_CONVENIO], "BUPA") or
+                Text.Contains([NM_CONVENIO], "PAN-AMERICAN") then "Internacional"
+             else "Guatemala",
+        type text),
+
+    ConActivo = Table.AddColumn(ConPais, "ACTIVO",
+        each true,   // por defecto todos activos; ajustar si hay bajas
+        type logical),
+
+    // Orden final de columnas
+    Final = Table.SelectColumns(ConActivo, {
+        "SK_CONVENIO",
+        "CD_CONVENIO",
+        "NM_CONVENIO",
+        "TIPO_CONVENIO",
+        "ES_PARTICULAR",
+        "ES_SEGURO",
+        "PAIS_ORIGEN",
+        "ACTIVO"
+    })
+in
+    Final
+
+
+// ============================================================
+// TABLA 3 - DIM_SERVICIO
+// Nombre de la consulta: DIM_SERVICIO
+// ============================================================
+let
+    Fuente = RAW_VentasHospital,
+
+    SoloServicio = Table.SelectColumns(Fuente, {"CD_ORI_ATE", "DS_ORI_ATE"}),
+    Unicos       = Table.Distinct(SoloServicio),
+
+    ConTipos = Table.TransformColumnTypes(Unicos, {
+        {"CD_ORI_ATE",  Int64.Type},
+        {"DS_ORI_ATE",  type text}
+    }),
+
+    Ordenado = Table.Sort(ConTipos, {{"CD_ORI_ATE", Order.Ascending}}),
+    ConSK    = Table.AddIndexColumn(Ordenado, "SK_SERVICIO", 1, 1, Int64.Type),
+
+    // Clasificar TIPO_SERVICIO desde DS_ORI_ATE
+    ConTipo = Table.AddColumn(ConSK, "TIPO_SERVICIO",
+        each
+            if Text.Contains([DS_ORI_ATE], "HOSPITALIZACION") then "HOSPITALIZACION"
+            else if Text.Contains([DS_ORI_ATE], "EMERGENCIA")  then "EMERGENCIA"
+            else if Text.Contains([DS_ORI_ATE], "LABORATORIO") or
+                    Text.Contains([DS_ORI_ATE], "LAB ")         then "LABORATORIO"
+            else if Text.Contains([DS_ORI_ATE], "RADIOLOGIA")  then "RADIOLOGIA"
+            else if Text.Contains([DS_ORI_ATE], "CONSULTA")    then "CONSULTA"
+            else if Text.Contains([DS_ORI_ATE], "FISIOTERAPIA")then "FISIOTERAPIA"
+            else if Text.Contains([DS_ORI_ATE], "FARMACO")     then "FARMACIA"
+            else if Text.Contains([DS_ORI_ATE], "PREVENGA") or
+                    Text.Contains([DS_ORI_ATE], "AMBULATORIO")  then "AMBULATORIO"
+            else "OTRO",
+        type text),
+
+    // Extraer SEDE desde el nombre del servicio
+    ConSede = Table.AddColumn(ConTipo, "SEDE",
+        each
+            if Text.Contains([DS_ORI_ATE], "CONDADO") or
+               Text.Contains([DS_ORI_ATE], "CONCEPCION")      then "CONDADO CONCEPCION"
+            else if Text.Contains([DS_ORI_ATE], "CAYALA") or
+                    Text.Contains([DS_ORI_ATE], "CARDALES")    then "CARDALES CAYALA"
+            else if Text.Contains([DS_ORI_ATE], "XELA")       then "XELA"
+            else if Text.Contains([DS_ORI_ATE], "ESCUINTLA")  then "ESCUINTLA"
+            else if Text.Contains([DS_ORI_ATE], "NARANJO")    then "NARANJO"
+            else if Text.Contains([DS_ORI_ATE], "VILLA HERMOSA") then "VILLA HERMOSA"
+            else if Text.Contains([DS_ORI_ATE], "ROOSEVELT")  then "ROOSEVELT"
+            else if Text.Contains([DS_ORI_ATE], "SAN LUCAS")  then "SAN LUCAS"
+            else if Text.Contains([DS_ORI_ATE], "SAN CRISTOBAL") or
+                    Text.Contains([DS_ORI_ATE], "MIX SAN")    then "SAN CRISTOBAL"
+            else if Text.Contains([DS_ORI_ATE], "SANTA CLARA")then "SANTA CLARA"
+            else if Text.Contains([DS_ORI_ATE], "ATANASIO")   then "ATANASIO TZUL"
+            else if Text.Contains([DS_ORI_ATE], "METRONORTE") then "METRONORTE"
+            else if Text.Contains([DS_ORI_ATE], "AMERICAS")   then "LAS AMERICAS"
+            else if Text.Contains([DS_ORI_ATE], "LA QUINTA")  then "LA QUINTA"
+            else "CENTRAL",
+        type text),
+
+    ConInternamiento = Table.AddColumn(ConSede, "REQUIERE_INTERNAMIENTO",
+        each [TIPO_SERVICIO] = "HOSPITALIZACION",
+        type logical),
+
+    ConCategoria = Table.AddColumn(ConInternamiento, "CATEGORIA",
+        each
+            if [TIPO_SERVICIO] = "HOSPITALIZACION" or
+               [TIPO_SERVICIO] = "EMERGENCIA"        then "TRATAMIENTO"
+            else if [TIPO_SERVICIO] = "LABORATORIO" or
+                    [TIPO_SERVICIO] = "RADIOLOGIA"   then "DIAGNOSTICO"
+            else if [TIPO_SERVICIO] = "CONSULTA"     then "CONSULTA"
+            else if [TIPO_SERVICIO] = "FISIOTERAPIA" then "TRATAMIENTO"
+            else if [TIPO_SERVICIO] = "FARMACIA"     then "APOYO"
+            else "APOYO",
+        type text),
+
+    Final = Table.SelectColumns(ConCategoria, {
+        "SK_SERVICIO",
+        "CD_ORI_ATE",
+        "DS_ORI_ATE",
+        "TIPO_SERVICIO",
+        "SEDE",
+        "REQUIERE_INTERNAMIENTO",
+        "CATEGORIA"
+    })
+in
+    Final
+
+
+// ============================================================
+// TABLA 4 - DIM_FECHA
+// Nombre de la consulta: DIM_FECHA
+// Genera todas las fechas del rango del dataset automáticamente
+// ============================================================
+let
+    // Rango del dataset: ajustar FechaFin cuando tengas datos nuevos
+    FechaInicio = #date(2026, 1, 1),
+    FechaFin    = #date(2026, 12, 31),
+
+    // Generar lista de fechas
+    DiasTotal   = Duration.Days(FechaFin - FechaInicio) + 1,
+    ListaFechas = List.Dates(FechaInicio, DiasTotal, #duration(1, 0, 0, 0)),
+    TablaBase   = Table.FromList(ListaFechas, Splitter.SplitByNothing(), {"FECHA"}),
+    ConDate     = Table.TransformColumnTypes(TablaBase, {{"FECHA", type date}}),
+
+    ConSK = Table.AddColumn(ConDate, "SK_FECHA",
+        each Date.Year([FECHA]) * 10000
+           + Date.Month([FECHA]) * 100
+           + Date.Day([FECHA]),
+        Int64.Type),
+
+    ConAnio      = Table.AddColumn(ConSK, "ANIO",          each Date.Year([FECHA]),                    Int64.Type),
+    ConMesNum    = Table.AddColumn(ConAnio, "MES_NUM",      each Date.Month([FECHA]),                   Int64.Type),
+    ConMesNombre = Table.AddColumn(ConMesNum, "MES_NOMBRE",
+        each {
+            "Enero","Febrero","Marzo","Abril","Mayo","Junio",
+            "Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"
+        }{Date.Month([FECHA]) - 1},
+        type text),
+    ConTrimestre   = Table.AddColumn(ConMesNombre, "TRIMESTRE",       each Number.RoundUp(Date.Month([FECHA]) / 3), Int64.Type),
+    ConSemana      = Table.AddColumn(ConTrimestre, "SEMANA_ANIO",     each Date.WeekOfYear([FECHA]),                Int64.Type),
+    ConDiaSemNum   = Table.AddColumn(ConSemana, "DIA_SEMANA_NUM",     each Date.DayOfWeek([FECHA], Day.Monday) + 1, Int64.Type),
+    ConDiaSemNom   = Table.AddColumn(ConDiaSemNum, "DIA_SEMANA_NOMBRE",
+        each {
+            "Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"
+        }{Date.DayOfWeek([FECHA], Day.Monday)},
+        type text),
+    ConFinSemana   = Table.AddColumn(ConDiaSemNom, "ES_FIN_DE_SEMANA",
+        each Date.DayOfWeek([FECHA], Day.Monday) >= 5,
+        type logical),
+
+    // Feriados de Guatemala 2026 — ampliar según calendario oficial
+    FeriadosGT = {
+        #date(2026,1,1),   // Año Nuevo
+        #date(2026,4,2),   // Jueves Santo
+        #date(2026,4,3),   // Viernes Santo
+        #date(2026,4,4),   // Sábado Santo
+        #date(2026,5,1),   // Día del Trabajo
+        #date(2026,6,30),  // Día del Ejército
+        #date(2026,9,15),  // Independencia
+        #date(2026,10,20), // Revolución
+        #date(2026,11,1),  // Día de Todos los Santos
+        #date(2026,12,24), // Nochebuena
+        #date(2026,12,25), // Navidad
+        #date(2026,12,31)  // Fin de año
+    },
+    ConFeriado = Table.AddColumn(ConFinSemana, "ES_FERIADO",
+        each List.Contains(FeriadosGT, [FECHA]),
+        type logical),
+
+    Final = Table.SelectColumns(ConFeriado, {
+        "SK_FECHA", "FECHA", "ANIO", "MES_NUM", "MES_NOMBRE",
+        "TRIMESTRE", "SEMANA_ANIO", "DIA_SEMANA_NUM", "DIA_SEMANA_NOMBRE",
+        "ES_FIN_DE_SEMANA", "ES_FERIADO"
+    })
+in
+    Final
+
+
+// ============================================================
+// TABLA 5 - DIM_HORA
+// Nombre de la consulta: DIM_HORA
+// Tabla fija de 24 filas — no depende del CSV
+// ============================================================
+let
+    ListaHoras  = {0..23},
+    TablaBase   = Table.FromList(ListaHoras, Splitter.SplitByNothing(), {"SK_HORA"}),
+    ConTipo     = Table.TransformColumnTypes(TablaBase, {{"SK_HORA", Int64.Type}}),
+    ConHoraNum  = Table.AddColumn(ConTipo, "HORA_NUM", each [SK_HORA], Int64.Type),
+
+    ConFranja = Table.AddColumn(ConHoraNum, "FRANJA",
+        each
+            if [SK_HORA] < 6  then "MADRUGADA (00-05)"
+            else if [SK_HORA] < 12 then "MAÑANA (06-11)"
+            else if [SK_HORA] < 18 then "TARDE (12-17)"
+            else "NOCHE (18-23)",
+        type text),
+
+    // Hora pico: definir con Operaciones — por defecto 07-11 y 14-18
+    ConHoraPico = Table.AddColumn(ConFranja, "ES_HORA_PICO",
+        each ([SK_HORA] >= 7 and [SK_HORA] <= 11) or
+             ([SK_HORA] >= 14 and [SK_HORA] <= 18),
+        type logical)
+in
+    ConHoraPico

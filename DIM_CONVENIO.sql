@@ -1,0 +1,112 @@
+
+USE DW_HOSPITAL;
+GO
+
+-- =============================================
+-- 1. CREAR DIM_CONVENIO
+-- =============================================
+
+IF OBJECT_ID('dbo.DIM_CONVENIO', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.DIM_CONVENIO
+    (
+        SK_CONVENIO INT IDENTITY(1,1) NOT NULL,
+        CD_CONVENIO INT NOT NULL,
+        NM_CONVENIO NVARCHAR(250) NOT NULL,
+        TIPO_CONVENIO NVARCHAR(50) NOT NULL,
+        ES_PARTICULAR BIT NOT NULL,
+        ES_SEGURO BIT NOT NULL,
+        PAIS_ORIGEN NVARCHAR(100) NULL,
+        ACTIVO BIT NOT NULL,
+
+        CONSTRAINT PK_DIM_CONVENIO
+            PRIMARY KEY (SK_CONVENIO),
+
+        CONSTRAINT UQ_DIM_CONVENIO_CODIGO
+            UNIQUE (CD_CONVENIO)
+    );
+END;
+GO
+
+-- =============================================
+-- 2. INSERTAR CONVENIOS DESDE STG
+-- =============================================
+
+;WITH CONVENIOS AS
+(
+    SELECT
+        CD_CONVENIO,
+        MAX(NM_CONVENIO) AS NM_CONVENIO
+    FROM DW_HOSPITAL_STAGING.stg.STG_ATENCIONES
+    WHERE SISTEMA_ORIGEN = 'ORACLE_MV'
+      AND CD_CONVENIO IS NOT NULL
+      AND NM_CONVENIO IS NOT NULL
+    GROUP BY CD_CONVENIO
+)
+INSERT INTO dbo.DIM_CONVENIO
+(
+    CD_CONVENIO,
+    NM_CONVENIO,
+    TIPO_CONVENIO,
+    ES_PARTICULAR,
+    ES_SEGURO,
+    PAIS_ORIGEN,
+    ACTIVO
+)
+SELECT
+    C.CD_CONVENIO,
+    C.NM_CONVENIO,
+
+    CASE
+        WHEN UPPER(LTRIM(RTRIM(C.NM_CONVENIO))) = 'PARTICULAR'
+            THEN 'PARTICULAR'
+        ELSE 'PENDIENTE'
+    END,
+
+    CASE
+        WHEN UPPER(LTRIM(RTRIM(C.NM_CONVENIO))) = 'PARTICULAR'
+            THEN 1
+        ELSE 0
+    END,
+
+    0,
+    NULL,
+    1
+FROM CONVENIOS C
+WHERE NOT EXISTS
+(
+    SELECT 1
+    FROM dbo.DIM_CONVENIO D
+    WHERE D.CD_CONVENIO = C.CD_CONVENIO
+);
+GO
+
+-- =============================================
+-- 3. VERIFICAR RESULTADO
+-- =============================================
+
+SELECT
+    COUNT(*) AS TOTAL_CONVENIOS,
+    SUM(CONVERT(INT, ES_PARTICULAR)) AS CONVENIOS_PARTICULARES,
+    SUM(CONVERT(INT, ES_SEGURO)) AS CONVENIOS_SEGURO,
+    SUM(CASE WHEN TIPO_CONVENIO = 'PENDIENTE'
+        THEN 1 ELSE 0 END) AS CONVENIOS_PENDIENTES
+FROM dbo.DIM_CONVENIO;
+GO
+
+-- =============================================
+-- 4. MOSTRAR LOS CONVENIOS
+-- =============================================
+
+SELECT
+    SK_CONVENIO,
+    CD_CONVENIO,
+    NM_CONVENIO,
+    TIPO_CONVENIO,
+    ES_PARTICULAR,
+    ES_SEGURO,
+    PAIS_ORIGEN,
+    ACTIVO
+FROM dbo.DIM_CONVENIO
+ORDER BY CD_CONVENIO;
+GO

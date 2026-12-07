@@ -8,8 +8,11 @@ consulte la [guía general del proyecto](README_PROYECTO_DW_SSIS_POWER_BI.md).
 Esta carpeta conserva el diseño y los scripts utilizados para incorporar el
 detalle de facturación electrónica FEL al data warehouse hospitalario. Esta
 guía describe lo que hacen los archivos, sus dependencias y cómo comprobar el
-resultado. Es una descripción del código entregado, no una certificación de
-que se haya ejecutado en una instancia específica.
+resultado. El explorador SQL muestra instalada la tabla y el procedimiento de
+carga. Sin embargo, en la consulta de SQL Agent/SSISDB del 07/12/2026 no se
+encontró un job ni una ejecución del paquete FEL; el `ETL_03` local tampoco
+apareció en el maestro desplegado consultado. Por tanto, el código instalado
+está presente, pero su operación automática no quedó confirmada.
 
 La fact FEL es independiente de `FACT_ATENCIONES`: representa líneas de
 documentos FEL, no atenciones. Ambas comparten `DIM_FECHA`, pero no existe una
@@ -39,9 +42,9 @@ diagrama. `sysdiagrams` figura en el diseño como metadato de SQL Server y no
 es una tabla analítica del modelo.
 
 La estructura previa de dimensiones y `FACT_ATENCIONES` está en
-[estructura DW](../02_DW/01_DW_HOSPITAL_ESTRUCTURA.sql) y el control ETL base
-en [staging](../01_STAGING/DW_HOSPITAL_STAGING_SQLServer2019.sql). La guía
-general y sus limitaciones están en [LEEME.txt](../LEEME.txt).
+[estructura DW](../DW_HOSPITAL_SQL/02_DW/01_DW_HOSPITAL_ESTRUCTURA.sql) y el control ETL base
+en [staging](../DW_HOSPITAL_SQL/01_STAGING/DW_HOSPITAL_STAGING_SQLServer2019.sql). La guía
+general y sus limitaciones están en [LEEME.txt](../DW_HOSPITAL_SQL/LEEME.txt).
 
 ## 3. Modelo y grano
 

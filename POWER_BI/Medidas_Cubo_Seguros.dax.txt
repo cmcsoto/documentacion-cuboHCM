@@ -1,0 +1,315 @@
+// ============================================================
+// MEDIDAS DAX - CUBO DE DATOS DE SEGUROS
+// Archivo de referencia — crear cada medida en Power BI Desktop:
+//   Inicio > Nueva medida > pegar el código
+// Recomendación: crear una tabla vacía llamada "_Medidas" y
+//   guardar todas las medidas ahí para tenerlas organizadas.
+// ============================================================
+
+
+// ============================================================
+// GRUPO 0 — MEDIDAS BASE (usadas internamente por otras medidas)
+// ============================================================
+
+// Total de atenciones únicas
+Total Atenciones =
+DISTINCTCOUNT( FACT_ATENCIONES[CD_ATENDIMENTO] )
+
+// Atenciones con saldo positivo (cartera viva)
+Atenciones Con Saldo =
+CALCULATE(
+    DISTINCTCOUNT( FACT_ATENCIONES[CD_ATENDIMENTO] ),
+    FACT_ATENCIONES[VL_SALDO] > 0
+)
+
+// Atenciones con discrepancia de datos
+Atenciones Con Discrepancia =
+CALCULATE(
+    DISTINCTCOUNT( FACT_ATENCIONES[CD_ATENDIMENTO] ),
+    FACT_ATENCIONES[FLAG_DISCREPANCIA] = TRUE()
+)
+
+
+// ============================================================
+// GRUPO 1 — GERENCIA FINANCIERA
+// ============================================================
+
+// --- Facturación ---
+
+Facturacion Total =
+SUM( FACT_ATENCIONES[VL_CUENTA_FAT] )
+
+Facturacion Hospital =
+SUM( FACT_ATENCIONES[VL_HOSPITAL] )
+
+Facturacion Ajenos =
+SUM( FACT_ATENCIONES[VL_AJENOS] )
+Monto Facturado = SUM( FACT_ATENCIONES[VL_FACTURA] )
+
+// --- Cobros y saldos ---
+
+Total Cobrado =
+SUM( FACT_ATENCIONES[VL_RECEBIDO] )
+
+Total Saldo Pendiente =
+SUM( FACT_ATENCIONES[VL_SALDO] )
+// Nota: excluye saldos negativos (diferencias de conciliación)
+
+Saldo Pendiente Limpio =
+CALCULATE(
+    SUM( FACT_ATENCIONES[VL_SALDO] ),
+    FACT_ATENCIONES[VL_SALDO] > 0
+)
+
+Total Duplicatas =
+SUM( FACT_ATENCIONES[VL_DUPLICATA] )
+
+// --- Descuentos ---
+
+Total Descuentos =
+SUM( FACT_ATENCIONES[VL_DESCONTO] )
+
+Tasa de Descuento % =
+DIVIDE(
+    SUM( FACT_ATENCIONES[VL_DESCONTO] ),
+    SUM( FACT_ATENCIONES[VL_CUENTA_FAT] ),
+    0
+)
+
+// --- Efectividad de cobro ---
+
+Tasa de Cobro % =
+DIVIDE(
+    SUM( FACT_ATENCIONES[VL_RECEBIDO] ),
+    SUM( FACT_ATENCIONES[VL_CUENTA_FAT] ),
+    0
+)
+
+Tasa de Saldo % =
+DIVIDE(
+    [Saldo Pendiente Limpio],
+    SUM( FACT_ATENCIONES[VL_CUENTA_FAT] ),
+    0
+)
+
+// --- Promedios por atención ---
+
+Ticket Promedio =
+DIVIDE(
+    SUM( FACT_ATENCIONES[VL_CUENTA_FAT] ),
+    DISTINCTCOUNT( FACT_ATENCIONES[CD_ATENDIMENTO] ),
+    0
+)
+
+Ticket Promedio Asegurado =
+CALCULATE(
+    DIVIDE(
+        SUM( FACT_ATENCIONES[VL_CUENTA_FAT] ),
+        DISTINCTCOUNT( FACT_ATENCIONES[CD_ATENDIMENTO] ),
+        0
+    ),
+    DIM_CONVENIO[ES_PARTICULAR] = FALSE()
+)
+
+Ticket Promedio Particular =
+CALCULATE(
+    DIVIDE(
+        SUM( FACT_ATENCIONES[VL_CUENTA_FAT] ),
+        DISTINCTCOUNT( FACT_ATENCIONES[CD_ATENDIMENTO] ),
+        0
+    ),
+    DIM_CONVENIO[ES_PARTICULAR] = TRUE()
+)
+
+// --- Cartera por convenio (top análisis) ---
+
+% Facturacion del Total =
+DIVIDE(
+    SUM( FACT_ATENCIONES[VL_CUENTA_FAT] ),
+    CALCULATE(
+        SUM( FACT_ATENCIONES[VL_CUENTA_FAT] ),
+        ALL( DIM_CONVENIO )
+    ),
+    0
+)
+
+% Saldo del Total =
+DIVIDE(
+    [Saldo Pendiente Limpio],
+    CALCULATE(
+        [Saldo Pendiente Limpio],
+        ALL( DIM_CONVENIO )
+    ),
+    0
+)
+
+// --- Fecha de alta — usa la relación INACTIVA ---
+// Usar en visualizaciones filtradas por fecha de alta
+
+Cobrado por Fecha Alta =
+CALCULATE(
+    SUM( FACT_ATENCIONES[VL_RECEBIDO] ),
+    USERELATIONSHIP( FACT_ATENCIONES[SK_FECHA_ALTA], DIM_FECHA[SK_FECHA] )
+)
+
+Facturacion por Fecha Alta =
+CALCULATE(
+    SUM( FACT_ATENCIONES[VL_CUENTA_FAT] ),
+    USERELATIONSHIP( FACT_ATENCIONES[SK_FECHA_ALTA], DIM_FECHA[SK_FECHA] )
+)
+
+
+// ============================================================
+// GRUPO 2 — GERENCIA ADMINISTRATIVA / OPERACIONES
+// ============================================================
+
+// --- Volumen de atenciones ---
+
+Atenciones Hospitalizacion =
+CALCULATE(
+    DISTINCTCOUNT( FACT_ATENCIONES[CD_ATENDIMENTO] ),
+    DIM_SERVICIO[TIPO_SERVICIO] = "HOSPITALIZACION"
+)
+
+Atenciones Emergencia =
+CALCULATE(
+    DISTINCTCOUNT( FACT_ATENCIONES[CD_ATENDIMENTO] ),
+    DIM_SERVICIO[TIPO_SERVICIO] = "EMERGENCIA"
+)
+
+Atenciones Laboratorio =
+CALCULATE(
+    DISTINCTCOUNT( FACT_ATENCIONES[CD_ATENDIMENTO] ),
+    DIM_SERVICIO[TIPO_SERVICIO] = "LABORATORIO"
+)
+
+Atenciones Radiologia =
+CALCULATE(
+    DISTINCTCOUNT( FACT_ATENCIONES[CD_ATENDIMENTO] ),
+    DIM_SERVICIO[TIPO_SERVICIO] = "RADIOLOGIA"
+)
+
+Atenciones Asegurados =
+CALCULATE(
+    DISTINCTCOUNT( FACT_ATENCIONES[CD_ATENDIMENTO] ),
+    DIM_CONVENIO[ES_PARTICULAR] = FALSE()
+)
+
+Atenciones Particulares =
+CALCULATE(
+    DISTINCTCOUNT( FACT_ATENCIONES[CD_ATENDIMENTO] ),
+    DIM_CONVENIO[ES_PARTICULAR] = TRUE()
+)
+
+% Atenciones Asegurados =
+DIVIDE(
+    [Atenciones Asegurados],
+    [Total Atenciones],
+    0
+)
+
+// --- Tiempos de estancia ---
+// Solo válidos donde DURACION_HORAS no es outlier y el servicio tiene internamiento
+
+Estancia Promedio Hospitalizacion (horas) =
+CALCULATE(
+    AVERAGE( FACT_ATENCIONES[DURACION_HORAS] ),
+    DIM_SERVICIO[TIPO_SERVICIO] = "HOSPITALIZACION",
+    FACT_ATENCIONES[FLAG_OUTLIER_TIEMPO] = FALSE(),
+    FACT_ATENCIONES[DURACION_HORAS] <> BLANK()
+)
+
+Estancia Mediana Hospitalizacion (horas) =
+CALCULATE(
+    MEDIAN( FACT_ATENCIONES[DURACION_HORAS] ),
+    DIM_SERVICIO[TIPO_SERVICIO] = "HOSPITALIZACION",
+    FACT_ATENCIONES[FLAG_OUTLIER_TIEMPO] = FALSE(),
+    FACT_ATENCIONES[DURACION_HORAS] <> BLANK()
+)
+
+Estancia Promedio Emergencia (horas) =
+CALCULATE(
+    AVERAGE( FACT_ATENCIONES[DURACION_HORAS] ),
+    DIM_SERVICIO[TIPO_SERVICIO] = "EMERGENCIA",
+    FACT_ATENCIONES[FLAG_OUTLIER_TIEMPO] = FALSE(),
+    FACT_ATENCIONES[DURACION_HORAS] <> BLANK()
+)
+
+Estancia Mediana Emergencia (horas) =
+CALCULATE(
+    MEDIAN( FACT_ATENCIONES[DURACION_HORAS] ),
+    DIM_SERVICIO[TIPO_SERVICIO] = "EMERGENCIA",
+    FACT_ATENCIONES[FLAG_OUTLIER_TIEMPO] = FALSE(),
+    FACT_ATENCIONES[DURACION_HORAS] <> BLANK()
+)
+
+// Hospitalizaciones que superan 72 horas (3 días)
+Hospitalizaciones Mayor 72h =
+CALCULATE(
+    DISTINCTCOUNT( FACT_ATENCIONES[CD_ATENDIMENTO] ),
+    DIM_SERVICIO[TIPO_SERVICIO] = "HOSPITALIZACION",
+    FACT_ATENCIONES[DURACION_HORAS] > 72,
+    FACT_ATENCIONES[FLAG_OUTLIER_TIEMPO] = FALSE()
+)
+
+% Hospitalizaciones Mayor 72h =
+DIVIDE(
+    [Hospitalizaciones Mayor 72h],
+    [Atenciones Hospitalizacion],
+    0
+)
+
+// Emergencias que superan 6 horas
+Emergencias Mayor 6h =
+CALCULATE(
+    DISTINCTCOUNT( FACT_ATENCIONES[CD_ATENDIMENTO] ),
+    DIM_SERVICIO[TIPO_SERVICIO] = "EMERGENCIA",
+    FACT_ATENCIONES[DURACION_HORAS] > 6,
+    FACT_ATENCIONES[FLAG_OUTLIER_TIEMPO] = FALSE()
+)
+
+% Emergencias Mayor 6h =
+DIVIDE(
+    [Emergencias Mayor 6h],
+    [Atenciones Emergencia],
+    0
+)
+
+// --- Calidad de datos ---
+
+% Registros Con Discrepancia =
+DIVIDE(
+    [Atenciones Con Discrepancia],
+    [Total Atenciones],
+    0
+)
+
+Atenciones Outlier Tiempo =
+CALCULATE(
+    DISTINCTCOUNT( FACT_ATENCIONES[CD_ATENDIMENTO] ),
+    FACT_ATENCIONES[FLAG_OUTLIER_TIEMPO] = TRUE()
+)
+
+
+// ============================================================
+// GRUPO 3 — MEDIDAS DE TEXTO PARA TARJETAS KPI
+// Muestran el valor formateado para usar en tarjetas visuales
+// ============================================================
+
+KPI Tasa Cobro Texto =
+FORMAT( [Tasa de Cobro %], "0.00%" )
+
+KPI Tasa Descuento Texto =
+FORMAT( [Tasa de Descuento %], "0.00%" )
+
+KPI Ticket Promedio Texto =
+"Q " & FORMAT( [Ticket Promedio], "#,##0.00" )
+
+KPI Facturacion Total Texto =
+"Q " & FORMAT( [Facturacion Total], "#,##0.00" )
+
+KPI Saldo Pendiente Texto =
+"Q " & FORMAT( [Saldo Pendiente Limpio], "#,##0.00" )
+
+KPI Total Cobrado Texto =
+"Q " & FORMAT( [Total Cobrado], "#,##0.00" )

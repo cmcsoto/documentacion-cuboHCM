@@ -85,6 +85,13 @@ function linkedFiles(content) {
     if (!/\.(?:sql|dtsx|dbml|dbdiagram|txt|pbip|md)$/i.test(href)) return original;
     if (!Object.hasOwn(files, href)) {
       const source = path.resolve(base, decodeURIComponent(href));
+      if (!fs.existsSync(source)) {
+        files[href] = {
+          text: `Archivo no disponible en esta copia local.\n\nRuta esperada: ${decodeURIComponent(href)}`,
+          highlighted: '', sql: false, available: false
+        };
+        return `href="visor.html?archivo=${encodeURIComponent(href)}"`;
+      }
       const text = fs.readFileSync(source, 'utf8').replace(/^\uFEFF/, '');
       const sql = /\.sql$/i.test(href);
       let highlighted = '';
@@ -99,7 +106,7 @@ function linkedFiles(content) {
         if (result.status !== 0) throw new Error(`Pandoc falló para ${href}: ${result.stderr}`);
         highlighted = result.stdout;
       }
-      files[href] = { text: sql ? '' : text, highlighted, sql };
+      files[href] = { text: sql ? '' : text, highlighted, sql, available: true };
     }
     return `href="visor.html?archivo=${encodeURIComponent(href)}"`;
   });

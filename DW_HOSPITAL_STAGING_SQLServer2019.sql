@@ -1,0 +1,96 @@
+/*
+================================================================================
+HOSPITAL DATA WAREHOUSE - STAGING
+SQL Server 2019
+Arquitectura: LANDING (RAW) + STG (tipado/validado) + CTL (auditoria)
+Origen inicial: CSV exportado desde Oracle 12c mediante DBeaver
+Destino: SQL Server 2019 en Docker
+
+IMPORTANTE:
+1. Ejecutar conectado a la base DW_HOSPITAL_STAGING.
+2. El script NO elimina datos ni objetos existentes.
+3. RAW conserva los valores del CSV como texto para no perder el dato original.
+4. STG conserva una fila vigente por sistema de origen + CD_ATENDIMENTO.
+5. La carga incremental se implementa con UPDATE + INSERT (no MERGE).
+================================================================================
+*/
+
+USE [DW_HOSPITAL_STAGING];
+GO
+
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
+GO
+
+/*==============================================================================
+  0. ESQUEMAS
+==============================================================================*/
+IF SCHEMA_ID(N'landing') IS NULL EXEC(N'CREATE SCHEMA landing AUTHORIZATION dbo;');
+IF SCHEMA_ID(N'stg')     IS NULL EXEC(N'CREATE SCHEMA stg AUTHORIZATION dbo;');
+IF SCHEMA_ID(N'ctl')     IS NULL EXEC(N'CREATE SCHEMA ctl AUTHORIZATION dbo;');
+GO
+
+/*==============================================================================
+  1. CONTROL DE EJECUCIONES / LOTES
+==============================================================================*/
+IF OBJECT_ID(N'ctl.ETL_CARGAS', N'U') IS NULL
+BEGIN
+    CREATE TABLE ctl.ETL_CARGAS
+    (
+        ID_CARGA              BIGINT IDENTITY(1,1) NOT NULL,
+        COD_PROCESO           VARCHAR(100) NOT NULL,
+        SISTEMA_ORIGEN        VARCHAR(50)  NOT NULL CONSTRAINT DF_ETL_CARGAS_ORIGEN DEFAULT ('ORACLE_MV'),
+        TIPO_ORIGEN           VARCHAR(20)  NOT NULL CONSTRAINT DF_ETL_CARGAS_TIPO DEFAULT ('CSV'),
+        NOMBRE_ARCHIVO        NVARCHAR(260) NULL,
+        RUTA_ARCHIVO          NVARCHAR(1000) NULL,
+        HASH_ARCHIVO          VARBINARY(32) NULL,
+        FECHA_INICIO          DATETIME2(3) NOT NULL CONSTRAINT DF_ETL_CARGAS_INICIO DEFAULT (SYSUTCDATETIME()),
+        FECHA_FIN             DATETIME2(3) NULL,
+        ESTADO                VARCHAR(20) NOT NULL CONSTRAINT DF_ETL_CARGAS_ESTADO DEFAULT ('INICIADA'),
+        FILAS_LEIDAS          BIGINT NOT NULL CONSTRAINT DF_ETL_CARGAS_LEIDAS DEFAULT (0),
+        FILAS_RAW             BIGINT NOT NULL CONSTRAINT DF_ETL_CARGAS_RAW DEFAULT (0),
+        FILAS_VALIDAS         BIGINT NOT NULL CONSTRAINT DF_ETL_CARGAS_VALIDAS DEFAULT (0),
+        FILAS_INSERTADAS      BIGINT NOT NULL CONSTRAINT DF_ETL_CARGAS_INSERTADAS DEFAULT (0),
+        FILAS_ACTUALIZADAS    BIGINT NOT NULL CONSTRAINT DF_ETL_CARGAS_ACTUALIZADAS DEFAULT (0),
+        FILAS_RECHAZADAS      BIGINT NOT NULL CONSTRAINT DF_ETL_CARGAS_RECHAZADAS DEFAULT (0),
+        MENSAJE                NVARCHAR(2000) NULL,
+        USUARIO_EJECUCION     SYSNAME NOT NULL CONSTRAINT DF_ETL_CARGAS_USUARIO DEFAULT (SUSER_SNAME()),
+        HOST_EJECUCION        NVARCHAR(128) NULL CONSTRAINT DF_ETL_CARGAS_HOST DEFAULT (HOST_NAME()),
+        CONSTRAINT PK_ETL_CARGAS PRIMARY KEY CLUSTERED (ID_CARGA),
+        CONSTRAINT CK_ETL_CARGAS_ESTADO CHECK
+            (ESTADO IN ('INICIADA','CARGANDO_RAW','RAW_OK','VALIDANDO','STG_OK','ERROR','CANCELADA')),
+        CONSTRAINT CK_ETL_CARGAS_TIPO CHECK (TIPO_ORIGEN IN ('CSV','ORACLE','SQLSERVER','EXCEL','API','OTRO'))
+    );
+END;
+GO
+
+IF OBJECT_ID(N'ctl.ETL_LOG_DETALLE', N'U') IS NULL
+BEGIN
+    CREATE TABLE ctl.ETL_LOG_DETALLE
+    (
+        ID_LOG          BIGINT IDENTITY(1,1) NOT NULL,
+        ID_CARGA        BIGINT NULL,
+        PAQUETE         NVARCHAR(250) NOT NULL,
+        TAREA           NVARCHAR(250) NULL,
+        NIVEL           VARCHAR(15) NOT NULL,
+        FECHA_EVENTO    DATETIME2(3) NOT NULL CONSTRAINT DF_ETL_LOG_FECHA DEFAULT (SYSUTCDATETIME()),
+        MENSAJE         NVARCHAR(4000) NOT NULL,
+        DETALLE         NVARCHAR(MAX) NULL,
+        CONSTRAINT PK_ETL_LOG_DETALLE PRIMARY KEY CLUSTERED (ID_LOG),
+        CONSTRAINT FK_ETL_LOG_CARGAS FOREIGN KEY (ID_CARGA) REFERENCES ctl.ETL_CARGAS(ID_CARGA),
+        CONSTRAINT CK_ETL_LOG_NIVEL CHECK (NIVEL IN ('INFO','WARN','ERROR','DEBUG'))
+    );
+END;
+GO
+
+IF OBJECT_ID(N'ctl.ETL_ERRORES', N'U') IS NULL
+BEGIN
+    CREATE TABLE ctl.ETL_ERRORES
+    (
+        ID_ERROR        BIGINT IDENTITY(1,1) NOT NULL,
+        ID_CARGA        BIGINT NOT NULL,
+        ENTIDAD         VARCHAR(100) NOT NULL,
+        NUMERO_FILA     BIGINT NULL,
+        CLAVE_NEGOCIO   NVARCHAR(200) NULL,
+        COLUMNA         SYSNAME NULL,
+        VALOR_ORIGEN    NVARCHAR(4000) NULL,

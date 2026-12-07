@@ -1,0 +1,57 @@
+
+USE DW_HOSPITAL;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.usp_CargarDimPaciente
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    DECLARE @FILAS_INSERTADAS INT = 0;
+
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        INSERT INTO dbo.DIM_PACIENTE
+        (
+            CD_PACIENTE,
+            NM_PACIENTE,
+            ACTIVO
+        )
+        SELECT
+            S.CD_PACIENTE,
+            MAX(LTRIM(RTRIM(S.NM_PACIENTE))),
+            1
+        FROM DW_HOSPITAL_STAGING.stg.STG_ATENCIONES AS S
+        WHERE S.SISTEMA_ORIGEN = 'ORACLE_MV'
+          AND S.CD_PACIENTE IS NOT NULL
+          AND NULLIF(LTRIM(RTRIM(S.NM_PACIENTE)), '') IS NOT NULL
+          AND NOT EXISTS
+          (
+              SELECT 1
+              FROM dbo.DIM_PACIENTE AS D
+                   WITH (UPDLOCK, HOLDLOCK)
+              WHERE D.CD_PACIENTE = S.CD_PACIENTE
+          )
+        GROUP BY S.CD_PACIENTE;
+
+        SET @FILAS_INSERTADAS = @@ROWCOUNT;
+
+        COMMIT TRANSACTION;
+
+        SELECT
+            'OK' AS ESTADO,
+            @FILAS_INSERTADAS AS FILAS_INSERTADAS;
+
+    END TRY
+    BEGIN CATCH
+
+        IF @@TRANCOUNT > 0
+            ROLLBACK TRANSACTION;
+
+        THROW;
+
+    END CATCH
+END;
+GO
