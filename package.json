@@ -1,0 +1,5 @@
+{
+  "dependencies": {
+    "@microsoft/fabric-mcp-win32-x64": "^1.4.0"
+  }
+}

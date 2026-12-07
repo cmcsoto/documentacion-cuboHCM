@@ -1,0 +1,87 @@
+    <section class="hero">
+      <div class="hero-inner">
+        <div class="hero-copy">
+          <p class="eyebrow"><span></span> DATA WAREHOUSE HOSPITALARIO</p>
+          <h1>De los datos a<br><em>mejores decisiones.</em></h1>
+          <p class="hero-description">Una guía integral del proceso de datos: desde Oracle y FEL hasta el modelo estrella, SSIS y los indicadores en Power BI.</p>
+          <div class="hero-actions">
+            <a class="button button-primary" href="#arquitectura-visual">Explorar el flujo <span aria-hidden="true">↗</span></a>
+            <a class="button button-secondary" href="modelo.html">Modelo estrella <span aria-hidden="true">↗</span></a>
+            <a class="button button-secondary" href="informes.html">Vistas Power BI <span aria-hidden="true">↗</span></a>
+            <a class="button button-secondary" href="proyecto.html">Ir a la documentación <span aria-hidden="true">↗</span></a>
+          </div>
+        </div>
+        <div class="hero-aside" aria-label="Etapas documentadas">
+          <span class="hero-aside-label">TRAZABILIDAD DE EXTREMO A EXTREMO</span>
+          <div class="hero-step"><span>01</span><div><strong>Origen</strong><small>Oracle MV · FEL</small></div></div>
+          <div class="hero-step"><span>02</span><div><strong>Transformación</strong><small>SSIS · Staging · Control</small></div></div>
+          <div class="hero-step"><span>03</span><div><strong>Modelo analítico</strong><small>Dimensiones · Hechos</small></div></div>
+          <div class="hero-step"><span>04</span><div><strong>Información</strong><small>Power BI · KPI</small></div></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="overview-strip" aria-label="Áreas de la documentación">
+      <div><span class="strip-number">01</span><strong>Fuentes</strong><small>Oracle y FEL</small></div>
+      <div><span class="strip-number">02</span><strong>Integración</strong><small>SSIS y staging</small></div>
+      <div><span class="strip-number">03</span><strong>Modelo estrella</strong><small>Dimensiones y hechos</small></div>
+      <div><span class="strip-number">04</span><strong>Analítica</strong><small>Informes y KPI</small></div>
+    </div>
+
+    <section class="architecture page-width" id="arquitectura-visual">
+      <div class="section-heading">
+        <div><p class="section-kicker">VISIÓN GENERAL</p><h2>Arquitectura de datos</h2></div>
+        <p>Un recorrido visual de los flujos documentados y sus puntos de consumo.</p>
+      </div>
+      <div class="diagram-card">
+        <div class="diagram-top"><div><strong>Flujo integral del proyecto</strong><span>Fuentes, procesamiento y consumo analítico</span></div><span class="diagram-badge">VISTA CONCEPTUAL</span></div>
+        <div class="diagram-scroll">
+          <svg class="diagram" viewBox="0 0 1200 510" role="img" aria-labelledby="diagram-title diagram-description">
+            <title id="diagram-title">Arquitectura del data warehouse hospitalario</title>
+            <desc id="diagram-description">Oracle alimenta SSIS y staging, las dimensiones y la fact de atenciones alimentan vistas para el cubo. FEL alimenta una fact independiente vinculada a la dimensión de fecha. La réplica de Oracle alimenta el informe de ventas por atención.</desc>
+            <defs>
+              <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0 0 L8 4 L0 8 Z" fill="#8099a9"/></marker>
+            </defs>
+            <text class="lane-label" x="30" y="35">01 / ATENCIONES</text>
+            <g class="links" marker-end="url(#arrow)">
+              <path d="M173 94 H193"/><path d="M341 94 H361"/><path d="M509 94 H529"/>
+              <path d="M677 94 H697"/><path d="M845 94 H865"/><path d="M1013 94 H1033"/>
+              <path d="M437 130 V157 H773 V135"/>
+            </g>
+            <g class="node source"><rect x="30" y="58" width="143" height="72" rx="12"/><text x="44" y="86">Oracle MV</text><text class="sub" x="44" y="108">Atenciones</text></g>
+            <g class="node process"><rect x="198" y="58" width="143" height="72" rx="12"/><text x="212" y="86">SSIS · ETL 01</text><text class="sub" x="212" y="108">Extracción y RAW</text></g>
+            <g class="node process"><rect x="366" y="58" width="143" height="72" rx="12"/><text x="380" y="86">STG</text><text class="sub" x="380" y="108">Validación y control</text></g>
+            <g class="node data"><rect x="534" y="58" width="143" height="72" rx="12"/><text x="548" y="86">Dimensiones</text><text class="sub" x="548" y="108">Paciente · Fecha · ...</text></g>
+            <g class="node data"><rect x="702" y="58" width="143" height="72" rx="12"/><text x="716" y="86">FACT</text><text class="sub" x="716" y="108">Atenciones</text></g>
+            <g class="node data"><rect x="870" y="58" width="143" height="72" rx="12"/><text x="884" y="86">Vistas pbi</text><text class="sub" x="884" y="108">DW_HOSPITAL</text></g>
+            <g class="node output"><rect x="1038" y="58" width="143" height="72" rx="12"/><text x="1052" y="86">Power BI</text><text class="sub" x="1052" y="108">Cubo de seguros</text></g>
+
+            <text class="lane-label" x="30" y="199">02 / FACTURACIÓN ELECTRÓNICA</text>
+            <g class="links" marker-end="url(#arrow)">
+              <path d="M173 258 H193"/><path d="M341 258 H361"/><path d="M534 258 H509"/><path d="M605 130 V217"/>
+            </g>
+            <g class="node source"><rect x="30" y="222" width="143" height="72" rx="12"/><text x="44" y="250">FEL</text><text class="sub" x="44" y="272">Dte · DteDetalle</text></g>
+            <g class="node process"><rect x="198" y="222" width="143" height="72" rx="12"/><text x="212" y="250">SSIS · ETL 03</text><text class="sub" x="212" y="272">Sincronización</text></g>
+            <g class="node data"><rect x="366" y="222" width="143" height="72" rx="12"/><text x="380" y="250">FACT FEL</text><text class="sub" x="380" y="272">Detalle independiente</text></g>
+            <g class="node shared"><rect x="534" y="222" width="143" height="72" rx="12"/><text x="548" y="250">DIM_FECHA</text><text class="sub" x="548" y="272">Dimensión compartida</text></g>
+            <text class="note" x="710" y="252">La fact FEL no aparece en los dos</text><text class="note" x="710" y="272">modelos de Power BI revisados.</text>
+
+            <text class="lane-label" x="30" y="363">03 / VENTAS POR ATENCIÓN</text>
+            <g class="links" marker-end="url(#arrow)"><path d="M173 422 H193"/><path d="M341 422 H361"/></g>
+            <g class="node source"><rect x="30" y="386" width="143" height="72" rx="12"/><text x="44" y="414">ORACLE_DBAMV</text><text class="sub" x="44" y="436">Réplica SQL Server</text></g>
+            <g class="node process"><rect x="198" y="386" width="143" height="72" rx="12"/><text x="212" y="414">Consulta SQL</text><text class="sub" x="212" y="436">Facturas y notas</text></g>
+            <g class="node output"><rect x="366" y="386" width="143" height="72" rx="12"/><text x="380" y="414">Power BI</text><text class="sub" x="380" y="436">Ventas dinámico</text></g>
+            <text class="note" x="550" y="414">Fuente y grano distintos del cubo</text><text class="note" x="550" y="434">de seguros y de FACT FEL.</text>
+          </svg>
+        </div>
+        <p class="diagram-caption"><span aria-hidden="true"></span> Esquema conceptual basado en los archivos y modelos revisados; no representa el estado en tiempo real.</p>
+      </div>
+      <details class="evidence">
+        <summary>Ver captura del flujo maestro de SSIS <span aria-hidden="true">+</span></summary>
+        <div class="evidence-content">
+          <p>Captura proporcionada durante la documentación del proyecto. Las dependencias y sus limitaciones se explican en la guía.</p>
+          <img src="Flujo_Maestro_SSIS.png" alt="Captura del flujo maestro de SSIS, con las ramas de carga de atenciones y FEL">
+        </div>
+      </details>
+    </section>
+

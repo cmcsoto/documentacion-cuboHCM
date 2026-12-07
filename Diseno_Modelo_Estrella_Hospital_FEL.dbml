@@ -1,0 +1,132 @@
+Project Modelo_Estrella_Hospital_FEL {
+  database_type: 'SQLServer'
+  Note: 'Extensión del modelo estrella hospitalario con FACT_FEL_DETALLE. La fact FEL es independiente de FACT_ATENCIONES y solo se relaciona con DIM_FECHA.'
+}
+
+Table DIM_HORA {
+  SK_HORA int [pk]
+  HORA_NUM int
+  FRANJA varchar
+  ES_HORA_PICO int
+}
+
+Table DIM_PACIENTE {
+  SK_PACIENTE int [pk]
+  CD_PACIENTE int
+  NM_PACIENTE varchar
+  ACTIVO int
+}
+
+Table DIM_SERVICIO {
+  SK_SERVICIO int [pk]
+  CD_ORI_ATE int
+  DS_ORI_ATE varchar
+  TIPO_SERVICIO varchar
+  SEDE varchar
+  REQUIERE_INTERNAMIENTO int
+  CATEGORIA varchar
+  ACTIVO int
+}
+
+Table FACT_ATENCIONES {
+  SK_ATENCION int [pk]
+  SISTEMA_ORIGEN varchar
+  CD_ATENDIMENTO int
+  SK_PACIENTE int
+  SK_FECHA_ATE int
+  SK_FECHA_ALTA int
+  SK_CONVENIO int
+  SK_SERVICIO int
+  SK_HORA_ATE int
+  HR_ATENDIMENTO datetime
+  HR_ALTA2 datetime
+  DURACION_HORAS int
+  VL_CUENTA_FAT decimal
+  VL_HOSPITAL decimal
+  VL_AJENOS decimal
+  VL_DESCONTO decimal
+  VL_FACTURA decimal
+  VL_DUPLICATA decimal
+  VL_RECEBIDO decimal
+  VL_SALDO decimal
+  FLAG_SALDO_NEGATIVO int
+  FLAG_DISCREPANCIA int
+  FLAG_OUTLIER_TIEMPO int
+  ID_CARGA_ULTIMA int
+  FECHA_CARGA datetime
+}
+
+Table sysdiagrams {
+  name varchar
+  principal_id int
+  diagram_id int [pk]
+  version int
+  definition varbinary
+
+  Note: 'Metadatos de diagramas de SQL Server; no forma parte del modelo analítico.'
+}
+
+Table DIM_FECHA {
+  SK_FECHA int [pk]
+  FECHA date
+  ANIO int
+  MES int
+  NOMBRE_MES varchar
+  TRIMESTRE int
+  SEMANA_ANIO int
+  DIA int
+  DIA_SEMANA_NUM int
+  DIA_SEMANA varchar
+  ES_FIN_DE_SEMANA int
+  ES_FERIADO_GT int
+}
+
+Table DIM_CONVENIO {
+  SK_CONVENIO int [pk]
+  CD_CONVENIO int
+  NM_CONVENIO varchar
+  TIPO_CONVENIO varchar
+  ES_PARTICULAR int
+  ES_SEGURO int
+  PAIS_ORIGEN varchar
+  ACTIVO int
+}
+
+Table FACT_FEL_DETALLE {
+  ID_DETALLE bigint [pk, not null, note: 'Grano: una fila por DteDetalle.IdDetalle.']
+  SK_FECHA_DTE int [not null]
+  ID_DTE bigint [not null]
+  LINEA int [not null]
+  SERIE_DTE varchar(50)
+  NUMERO_DTE bigint
+  DOCUMENTO varchar(70) [note: 'SerieDte + guion + NumeroDte; se conserva para facilitar conciliación.']
+  UUID varchar(50)
+  FECHA_DTE datetime [not null]
+  ID_TIPO_DOCUMENTO bigint [not null]
+  ID_MONEDA bigint [not null, note: 'Se conserva para no sumar importes de monedas distintas; no tiene dimensión en este diseño.']
+  TIPO_CAMBIO decimal(18,2)
+  TIPO_FACTURA varchar(10) [not null, note: 'Etiqueta HCM o CHM de la consulta de origen.']
+  ORIGEN_ATENCION varchar(100) [not null, note: 'Etiqueta textual de la consulta; no implica relación con FACT_ATENCIONES.']
+  NM_CONVENIO varchar(200) [not null, note: 'Resultado del CASE basado en NitCliente; no es una FK a DIM_CONVENIO.']
+  ESTABLECIMIENTO_SAT varchar(100) [not null]
+  CLIENTE varchar(200)
+  NIT_CLIENTE varchar(50)
+  DS_GRU_FAT varchar(max) [not null, note: 'Proviene de DteDetalle.Descripcion; no se asume que sea GRU_FAT de Oracle.']
+  SUBTOTAL decimal(18,2) [not null, note: 'Importe según la regla de signo de la consulta entregada.']
+  MONTO_SIN_IMPUESTO decimal(18,2) [not null, note: 'Importe según la regla de signo de la consulta entregada.']
+  SUBTOTAL_ORIGEN decimal(18,2) [not null]
+  MONTO_SIN_IMPUESTO_ORIGEN decimal(18,2) [not null]
+  ID_CARGA bigint [not null, note: 'Identificador de auditoría ETL; no tiene FK en este modelo.']
+  FECHA_CARGA datetime [not null]
+
+  Note: 'Hecho independiente de FACT_ATENCIONES. Solo se cargan documentos vigentes (FechaAnulacion IS NULL); si uno se anula después, la sincronización debe retirar sus detalles. Los importes firmados siguen la consulta original: el tipo 3 invierte signo en HCM, pero no en CHM.'
+}
+
+// Relaciones
+Ref: FACT_ATENCIONES.SK_HORA_ATE > DIM_HORA.SK_HORA
+Ref: FACT_ATENCIONES.SK_PACIENTE > DIM_PACIENTE.SK_PACIENTE
+Ref: FACT_ATENCIONES.SK_SERVICIO > DIM_SERVICIO.SK_SERVICIO
+Ref: FACT_ATENCIONES.SK_FECHA_ATE > DIM_FECHA.SK_FECHA
+Ref: FACT_ATENCIONES.SK_FECHA_ALTA > DIM_FECHA.SK_FECHA
+Ref: FACT_ATENCIONES.SK_CONVENIO > DIM_CONVENIO.SK_CONVENIO
+Ref: FACT_FEL_DETALLE.SK_FECHA_DTE > DIM_FECHA.SK_FECHA

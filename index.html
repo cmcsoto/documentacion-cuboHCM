@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Iniciar sesión | Documentación hospitalaria</title>
+  <link rel="stylesheet" href="sitio/estilos.css">
+  <script defer src="sitio/login.js"></script>
+</head>
+<body class="login-page">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">CM</span>
+      <span><strong>Centro Médico</strong><small>Inteligencia de datos</small></span>
+    </div>
+    <span class="topbar-label">DOCUMENTACIÓN TÉCNICA</span>
+  </header>
+  <main class="login-main">
+    <section class="login-card" aria-labelledby="login-title">
+      <p class="section-kicker">DOCUMENTACIÓN HOSPITALARIA</p>
+      <h1 id="login-title">Iniciar sesión</h1>
+      <p id="login-description">Ingresa tus credenciales para acceder a la documentación.</p>
+      <p class="login-error" id="login-error" role="alert" hidden></p>
+      <form id="login-form">
+        <label for="usuario">Usuario</label>
+        <input id="usuario" name="usuario" autocomplete="username" required>
+        <label for="contrasena">Contraseña</label>
+        <input id="contrasena" name="contrasena" type="password" autocomplete="current-password" required>
+        <button type="submit">Iniciar sesión</button>
+      </form>
+      <form id="cambio-form" hidden>
+        <label for="nueva">Nueva contraseña</label>
+        <input id="nueva" name="nueva" type="password" autocomplete="new-password" minlength="8" required>
+        <label for="confirmacion">Confirmar contraseña</label>
+        <input id="confirmacion" name="confirmacion" type="password" autocomplete="new-password" minlength="8" required>
+        <p class="login-help">Usa al menos 8 caracteres y una contraseña distinta de la inicial.</p>
+        <button type="submit">Guardar y continuar</button>
+      </form>
+      <noscript>Activa JavaScript para iniciar sesión.</noscript>
+    </section>
+  </main>
+  <footer class="footer"><div class="page-width"><span>Centro Médico <span class="footer-dot">·</span> Inteligencia de datos</span><span>Documentación técnica</span></div></footer>
+</body>
+</html>

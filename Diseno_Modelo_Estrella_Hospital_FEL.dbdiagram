@@ -1,0 +1,173 @@
+{
+  "version": "4.0.0",
+  "darkMode": true,
+  "gridEnabling": false,
+  "currentViewName": null,
+  "defaultView": {
+    "detailLevel": "All",
+    "relationshipMode": "All",
+    "tablePositions": [
+      {
+        "name": "DIM_HORA",
+        "schemaName": "public",
+        "x": 906.133617109695,
+        "y": 662.0565915820712
+      },
+      {
+        "name": "DIM_PACIENTE",
+        "schemaName": "public",
+        "x": 157.73280053515543,
+        "y": -97.4668503204806
+      },
+      {
+        "name": "DIM_SERVICIO",
+        "schemaName": "public",
+        "x": 198.29265682063127,
+        "y": 557.2155267031602
+      },
+      {
+        "name": "FACT_ATENCIONES",
+        "schemaName": "public",
+        "x": 552.5536181925173,
+        "y": 5.096698064471383
+      },
+      {
+        "name": "sysdiagrams",
+        "schemaName": "public",
+        "x": 875.346535004107,
+        "y": -82.23838528215663
+      },
+      {
+        "name": "DIM_FECHA",
+        "schemaName": "public",
+        "x": 1042.1591190329946,
+        "y": 163.1235022059979
+      },
+      {
+        "name": "DIM_CONVENIO",
+        "schemaName": "public",
+        "x": 178.57346876824144,
+        "y": 196.13354088957442
+      },
+      {
+        "name": "FACT_FEL_DETALLE",
+        "schemaName": "public",
+        "x": 1372.9118360092584,
+        "y": 27.678043593010244
+      }
+    ],
+    "tableGroupCollapseStates": [],
+    "stickyNoteLayouts": [],
+    "referencePaths": [
+      {
+        "firstFieldNames": [
+          "SK_HORA_ATE"
+        ],
+        "firstTableName": "FACT_ATENCIONES",
+        "firstSchemaName": "dbo",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "SK_HORA"
+        ],
+        "secondTableName": "DIM_HORA",
+        "secondSchemaName": "dbo",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "SK_PACIENTE"
+        ],
+        "firstTableName": "FACT_ATENCIONES",
+        "firstSchemaName": "dbo",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "SK_PACIENTE"
+        ],
+        "secondTableName": "DIM_PACIENTE",
+        "secondSchemaName": "dbo",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "SK_SERVICIO"
+        ],
+        "firstTableName": "FACT_ATENCIONES",
+        "firstSchemaName": "dbo",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "SK_SERVICIO"
+        ],
+        "secondTableName": "DIM_SERVICIO",
+        "secondSchemaName": "dbo",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "SK_FECHA_ATE"
+        ],
+        "firstTableName": "FACT_ATENCIONES",
+        "firstSchemaName": "dbo",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "SK_FECHA"
+        ],
+        "secondTableName": "DIM_FECHA",
+        "secondSchemaName": "dbo",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "SK_FECHA_ALTA"
+        ],
+        "firstTableName": "FACT_ATENCIONES",
+        "firstSchemaName": "dbo",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "SK_FECHA"
+        ],
+        "secondTableName": "DIM_FECHA",
+        "secondSchemaName": "dbo",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "SK_CONVENIO"
+        ],
+        "firstTableName": "FACT_ATENCIONES",
+        "firstSchemaName": "dbo",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "SK_CONVENIO"
+        ],
+        "secondTableName": "DIM_CONVENIO",
+        "secondSchemaName": "dbo",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "SK_FECHA_DTE"
+        ],
+        "firstTableName": "FACT_FEL_DETALLE",
+        "firstSchemaName": "dbo",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "SK_FECHA"
+        ],
+        "secondTableName": "DIM_FECHA",
+        "secondSchemaName": "dbo",
+        "secondRelation": "1",
+        "checkPoints": []
+      }
+    ],
+    "elementPositions": [],
+    "groupCollapseStates": [],
+    "linkPaths": []
+  },
+  "views": {}
+}

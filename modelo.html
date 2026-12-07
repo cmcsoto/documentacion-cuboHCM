@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Modelo estrella | Documentación hospitalaria</title>
+  <script src="sitio/proteger.js"></script>
+  <link rel="stylesheet" href="sitio/estilos.css">
+  <script defer src="sitio/modelo-datos.js"></script>
+  <script defer src="sitio/modelo-interactivo.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="inicio.html" aria-label="Ir al inicio">
+      <span class="brand-mark" aria-hidden="true">CM</span>
+      <span><strong>Centro Médico</strong><small>Inteligencia de datos</small></span>
+    </a>
+    <span class="topbar-label">DOCUMENTACIÓN TÉCNICA</span>
+  </header>
+  <nav class="site-nav" aria-label="Navegación principal">
+    <div class="page-width">
+      <a href="inicio.html">Inicio</a>
+      <a href="modelo.html">Modelo estrella</a>
+      <a href="informes.html">Vistas Power BI</a>
+      <a href="proyecto.html">Guía del proyecto</a>
+      <a href="fel.html">Guía FEL</a>
+      <button class="nav-logout" type="button" id="cerrar-sesion">Cerrar sesión</button>
+    </div>
+  </nav>
+  <main id="inicio">
+    <section class="visual-section visual-page page-width" id="modelo-estrella-visual">
+  <div class="section-heading">
+    <div><p class="section-kicker">MODELO DE DATOS</p><h1>Modelo estrella hospitalario</h1></div>
+    <p>Selecciona una tabla para explorar sus campos y relaciones. Usa los controles para acercar o alejar y arrastra el diagrama para desplazarte.</p>
+  </div>
+  <div class="visual-card">
+    <div class="diagram-top">
+      <div><strong>Diagrama interactivo</strong><span>Generado localmente a partir del archivo DBML</span></div>
+      <span class="diagram-badge">MODELO ESTRELLA</span>
+    </div>
+    <div class="model-toolbar" aria-label="Controles del diagrama">
+      <div><button type="button" id="zoom-in" aria-label="Acercar diagrama">+</button><button type="button" id="zoom-out" aria-label="Alejar diagrama">−</button><button type="button" id="zoom-reset">Restablecer</button></div>
+      <span id="zoom-level" aria-live="polite">100 %</span>
+    </div>
+    <div class="model-workspace">
+      <div class="model-canvas" id="model-canvas">
+        <svg id="model-diagram" role="group" aria-label="Diagrama interactivo del modelo estrella; selecciona una tabla para ver sus campos"></svg>
+      </div>
+      <aside class="model-detail" aria-live="polite" id="model-detail">
+        <h2>Explorar el modelo</h2>
+        <p>Selecciona una tabla para ver sus campos y relaciones.</p>
+      </aside>
+    </div>
+    <noscript><p class="model-fallback">Activa JavaScript para explorar el modelo o consulta la <a href="img/Diagrama%20de%20estrella.png">imagen del diagrama</a>.</p></noscript>
+    <p class="model-error" id="model-error" role="alert" hidden></p>
+    <div class="visual-card-footer">
+      <p>Vista conceptual: los tipos y nombres físicos deben contrastarse con los scripts y la base de datos.</p>
+      <div class="resource-links">
+        <a href="img/Diagrama%20de%20estrella.png" target="_blank" rel="noopener">Ver imagen original ↗</a>
+        <a href="visor.html?archivo=Diseno_Modelo_Estrella_Hospital_FEL.dbml">Archivo DBML ↗</a>
+        <a href="visor.html?archivo=Diseno_Modelo_Estrella_Hospital_FEL.dbdiagram">Archivo de diagrama ↗</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+  </main>
+  <footer class="footer"><div class="page-width"><span>Carlos Soto <span class="footer-dot">·</span> Analista de Inteligencia de Datos</span><span>Documentación técnica</span></div></footer>
+</body>
+</html>

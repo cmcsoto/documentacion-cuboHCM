@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Guía FEL | Documentación hospitalaria</title>
+  <script src="sitio/proteger.js"></script>
+  <link rel="stylesheet" href="sitio/estilos.css">
+  
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="inicio.html" aria-label="Ir al inicio">
+      <span class="brand-mark" aria-hidden="true">CM</span>
+      <span><strong>Centro Médico</strong><small>Inteligencia de datos</small></span>
+    </a>
+    <span class="topbar-label">DOCUMENTACIÓN TÉCNICA</span>
+  </header>
+  <nav class="site-nav" aria-label="Navegación principal">
+    <div class="page-width">
+      <a href="inicio.html">Inicio</a>
+      <a href="modelo.html">Modelo estrella</a>
+      <a href="informes.html">Vistas Power BI</a>
+      <a href="proyecto.html">Guía del proyecto</a>
+      <a href="fel.html">Guía FEL</a>
+      <button class="nav-logout" type="button" id="cerrar-sesion">Cerrar sesión</button>
+    </div>
+  </nav>
+  <main id="inicio">
+    <section class="documentation documentation-page page-width" id="documentacion">
+  <aside class="sidebar" aria-label="Índice de documentación">
+    <div class="sidebar-top"><span class="sidebar-icon" aria-hidden="true">≡</span><div><strong>Contenido</strong><small>Guía del proyecto</small></div></div>
+    <nav aria-label="Índice de secciones">
+      <ul>
+      <li><a href="#documentación-de-fact_fel_detalle"
+      id="toc-documentación-de-fact_fel_detalle">Documentación de
+      FACT_FEL_DETALLE</a>
+      <ul>
+      <li><a href="#objetivo-y-alcance" id="toc-objetivo-y-alcance">1.
+      Objetivo y alcance</a></li>
+      <li><a href="#archivos-y-procedencia"
+      id="toc-archivos-y-procedencia">2. Archivos y procedencia</a></li>
+      <li><a href="#modelo-y-grano" id="toc-modelo-y-grano">3. Modelo y
+      grano</a></li>
+      <li><a href="#campos-de-la-fact" id="toc-campos-de-la-fact">4.
+      Campos de la fact</a></li>
+      <li><a href="#reglas-de-selección-y-transformación"
+      id="toc-reglas-de-selección-y-transformación">5. Reglas de
+      selección y transformación</a></li>
+      <li><a href="#qué-hace-cada-script"
+      id="toc-qué-hace-cada-script">6. Qué hace cada script</a></li>
+      <li><a href="#preparación-y-orden-sugerido"
+      id="toc-preparación-y-orden-sugerido">7. Preparación y orden
+      sugerido</a></li>
+      <li><a href="#sincronización-auditoría-y-errores"
+      id="toc-sincronización-auditoría-y-errores">8. Sincronización,
+      auditoría y errores</a></li>
+      <li><a href="#consultas-de-comprobación"
+      id="toc-consultas-de-comprobación">9. Consultas de
+      comprobación</a></li>
+      </ul></li>
+      </ul>
+    </nav>
+    <div class="sidebar-foot">DOCUMENTACIÓN LOCAL<br><span>Lectura y consulta interna</span></div>
+  </aside>
+  <div class="article-shell">
+    <div class="article-intro"><span class="status-dot"></span><span>DOCUMENTACIÓN DEL PROYECTO</span><span class="intro-separator"></span><span>SSIS · SQL SERVER · POWER BI</span></div>
+    <article class="prose">
+      <h1 id="documentación-de-fact_fel_detalle">Documentación de
+      FACT_FEL_DETALLE</h1>
+      <p>Para el flujo completo de Oracle, staging, SSIS, modelo
+      estrella y Power BI, consulte la <a
+      href="proyecto.html">guía general del
+      proyecto</a>.</p>
+      <h2 id="objetivo-y-alcance">1. Objetivo y alcance</h2>
+      <p>Esta carpeta conserva el diseño y los scripts utilizados para
+      incorporar el detalle de facturación electrónica FEL al data
+      warehouse hospitalario. Esta guía describe lo que hacen los
+      archivos, sus dependencias y cómo comprobar el resultado. Es una
+      descripción del código entregado, no una certificación de que se
+      haya ejecutado en una instancia específica.</p>
+      <p>La fact FEL es independiente de <code>FACT_ATENCIONES</code>:
+      representa líneas de documentos FEL, no atenciones. Ambas
+      comparten <code>DIM_FECHA</code>, pero no existe una relación
+      directa entre las dos tablas de hechos. No se debe inferir que una
+      línea FEL corresponda a una atención sin una regla de enlace
+      validada.</p>
+      <h2 id="archivos-y-procedencia">2. Archivos y procedencia</h2>
+      <p>Se copiaron los siguientes archivos de <code>EquipoHCM</code>,
+      conservando su contenido:</p>
+      <table>
+      <colgroup>
+      <col style="width: 33%" />
+      <col style="width: 33%" />
+      <col style="width: 33%" />
+      </colgroup>
+      <thead>
+      <tr>
+      <th>Archivo en esta carpeta</th>
+      <th>Procedencia</th>
+      <th>Función</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr>
+      <td><a href="visor.html?archivo=Diseno_Modelo_Estrella_Hospital_FEL.dbml">Diseño
+      DBML</a></td>
+      <td><code>EquipoHCM\Diseno_Modelo_Estrella_Hospital_FEL.dbml</code></td>
+      <td>Tablas, campos, notas y relaciones del modelo.</td>
+      </tr>
+      <tr>
+      <td><a href="visor.html?archivo=Diseno_Modelo_Estrella_Hospital_FEL.dbdiagram">Diseño
+      de diagrama</a></td>
+      <td><code>EquipoHCM\Diseno_Modelo_Estrella_Hospital_FEL.dbdiagram</code></td>
+      <td>Configuración visual y posiciones del diagrama; se complementa
+      con el DBML.</td>
+      </tr>
+      <tr>
+      <td><a
+      href="visor.html?archivo=DW_HOSPITAL_DDL%2F01_Crear_Procedimiento_FACT_FEL_DETALLE.sql">01:
+      procedimiento de creación</a></td>
+      <td><code>EquipoHCM\sql\DW_HOSPITAL_DDL</code></td>
+      <td>Define el procedimiento que crea la fact y su FK a fecha.</td>
+      </tr>
+      <tr>
+      <td><a
+      href="visor.html?archivo=DW_HOSPITAL_DDL%2F02_Crear_Procedimiento_Cargar_FACT_FEL_DETALLE.sql">02:
+      procedimiento de carga</a></td>
+      <td><code>EquipoHCM\sql\DW_HOSPITAL_DDL</code></td>
+      <td>Define el procedimiento de sincronización histórica FEL.</td>
+      </tr>
+      <tr>
+      <td><a
+      href="visor.html?archivo=DW_HOSPITAL_DDL%2F03_Ampliar_DIM_FECHA_2018_2027.sql">03:
+      ampliación de fechas</a></td>
+      <td><code>EquipoHCM\sql\DW_HOSPITAL_DDL</code></td>
+      <td>Inserta fechas faltantes entre 2018 y 2027.</td>
+      </tr>
+      <tr>
+      <td><a
+      href="visor.html?archivo=DW_HOSPITAL_DDL%2F04_Agregar_FACT_OK_Control_ETL.sql">04:
+      estado FACT_OK</a></td>
+      <td><code>EquipoHCM\sql\DW_HOSPITAL_DDL</code></td>
+      <td>Ajusta el CHECK de estados de control ETL.</td>
+      </tr>
+      <tr>
+      <td><a
+      href="visor.html?archivo=DW_HOSPITAL_DDL%2F05_Ajustar_Procedimiento_Cargar_DIM_CONVENIO.sql">05:
+      ajuste de convenio</a></td>
+      <td><code>EquipoHCM\sql\DW_HOSPITAL_DDL</code></td>
+      <td>Define una versión de carga de convenios que normaliza
+      espacios.</td>
+      </tr>
+      </tbody>
+      </table>
+      <p>El DBML es la descripción del modelo y el archivo
+      <code>.dbdiagram</code> guarda su presentación. Para el esquema
+      físico y los tipos exactos, prevalecen los SQL aplicables y la
+      inspección de la base: el diseño es conceptual. Por ejemplo, en el
+      DBML aparece <code>ES_FIN_DE_SEMANA</code>, mientras que los
+      scripts de <code>DIM_FECHA</code> usan <code>ES_FIN_SEMANA</code>;
+      también hay tipos simplificados en el diagrama.
+      <code>sysdiagrams</code> figura en el diseño como metadato de SQL
+      Server y no es una tabla analítica del modelo.</p>
+      <p>La estructura previa de dimensiones y
+      <code>FACT_ATENCIONES</code> está en <a
+      href="visor.html?archivo=..%2F02_DW%2F01_DW_HOSPITAL_ESTRUCTURA.sql">estructura DW</a> y
+      el control ETL base en <a
+      href="visor.html?archivo=..%2F01_STAGING%2FDW_HOSPITAL_STAGING_SQLServer2019.sql">staging</a>.
+      La guía general y sus limitaciones están en <a
+      href="visor.html?archivo=..%2FLEEME.txt">LEEME.txt</a>.</p>
+      <h2 id="modelo-y-grano">3. Modelo y grano</h2>
+      <pre class="text"><code>FEL.dbo.Dte (cabecera) -- IdDte --&gt; FEL.dbo.DteDetalle (líneas)
+                                            |
+                                            v
+                              dbo.FACT_FEL_DETALLE
+                                            |
+                                  SK_FECHA_DTE (muchos)
+                                            |
+                                  SK_FECHA (uno)
+                                            v
+                                    dbo.DIM_FECHA</code></pre>
+      <p>El grano es <strong>una fila por
+      <code>DteDetalle.IdDetalle</code> seleccionado</strong>.
+      <code>ID_DETALLE</code> es la clave primaria de la fact, no una
+      identidad generada por el DW. <code>ID_DTE</code> y
+      <code>LINEA</code> permiten identificar la cabecera y la línea de
+      origen. La única FK creada por el procedimiento es
+      <code>SK_FECHA_DTE -&gt; DIM_FECHA.SK_FECHA</code>, obtenida
+      comparando la fecha sin hora de <code>Dte.FechaDte</code> con
+      <code>DIM_FECHA.FECHA</code>.</p>
+      <p>La descripción, cliente, NIT, convenio y establecimiento se
+      guardan como atributos de texto en la fact.
+      <code>NM_CONVENIO</code> no es una FK a <code>DIM_CONVENIO</code>;
+      <code>ORIGEN_ATENCION</code> es una etiqueta, no una relación a
+      una atención; y <code>DS_GRU_FAT</code> procede de
+      <code>DteDetalle.Descripcion</code>, sin asumir que represente un
+      grupo de facturación Oracle. <code>ID_CARGA</code> identifica el
+      registro de auditoría, pero el script no crea una FK hacia
+      staging.</p>
+      <h2 id="campos-de-la-fact">4. Campos de la fact</h2>
+      <p>La definición física completa está en el script 01. Los campos
+      se agrupan así:</p>
+      <table>
+      <colgroup>
+      <col style="width: 50%" />
+      <col style="width: 50%" />
+      </colgroup>
+      <thead>
+      <tr>
+      <th>Campos</th>
+      <th>Origen o significado</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr>
+      <td><code>ID_DETALLE</code>, <code>ID_DTE</code>,
+      <code>LINEA</code></td>
+      <td>Identificadores de la línea y cabecera FEL.</td>
+      </tr>
+      <tr>
+      <td><code>SK_FECHA_DTE</code>, <code>FECHA_DTE</code></td>
+      <td>Clave de dimensión y fecha/hora original del documento.</td>
+      </tr>
+      <tr>
+      <td><code>SERIE_DTE</code>, <code>NUMERO_DTE</code>,
+      <code>DOCUMENTO</code>, <code>UUID</code></td>
+      <td>Identificadores del documento; <code>DOCUMENTO</code>
+      concatena serie, guion y número. Si alguno de los dos componentes
+      es NULL, la concatenación puede ser NULL.</td>
+      </tr>
+      <tr>
+      <td><code>ID_TIPO_DOCUMENTO</code>, <code>ID_MONEDA</code>,
+      <code>TIPO_CAMBIO</code></td>
+      <td>Tipo documental y datos de moneda provenientes de la
+      cabecera.</td>
+      </tr>
+      <tr>
+      <td><code>TIPO_FACTURA</code>, <code>ORIGEN_ATENCION</code>,
+      <code>NM_CONVENIO</code>, <code>ESTABLECIMIENTO_SAT</code></td>
+      <td>Clasificaciones calculadas por la consulta, detalladas
+      abajo.</td>
+      </tr>
+      <tr>
+      <td><code>CLIENTE</code>, <code>NIT_CLIENTE</code></td>
+      <td>Datos de la cabecera FEL.</td>
+      </tr>
+      <tr>
+      <td><code>DS_GRU_FAT</code></td>
+      <td>Descripción de la línea FEL.</td>
+      </tr>
+      <tr>
+      <td><code>SUBTOTAL</code>, <code>MONTO_SIN_IMPUESTO</code></td>
+      <td>Importes con la regla de signo aplicada.</td>
+      </tr>
+      <tr>
+      <td><code>SUBTOTAL_ORIGEN</code>,
+      <code>MONTO_SIN_IMPUESTO_ORIGEN</code></td>
+      <td>Importes originales de la línea, antes de aplicar esa
+      regla.</td>
+      </tr>
+      <tr>
+      <td><code>ID_CARGA</code>, <code>FECHA_CARGA</code></td>
+      <td>Carga y fecha de inserción o última modificación de la fila.
+      Las filas sin cambios conservan su auditoría anterior.</td>
+      </tr>
+      </tbody>
+      </table>
+      <p>Los importes son <code>decimal(18,2)</code>. Se conserva
+      <code>ID_MONEDA</code> y el tipo de cambio, pero el procedimiento
+      <strong>no convierte monedas</strong>: los totales deben separarse
+      por moneda, salvo que se acuerde y aplique una conversión
+      independiente.</p>
+      <h2 id="reglas-de-selección-y-transformación">5. Reglas de
+      selección y transformación</h2>
+      <p>El procedimiento une <code>FEL.dbo.Dte</code> con
+      <code>FEL.dbo.DteDetalle</code> por <code>IdDte</code> y forma la
+      fuente con dos consultas unidas mediante
+      <code>UNION ALL</code>:</p>
+      <table>
+      <colgroup>
+      <col style="width: 33%" />
+      <col style="width: 33%" />
+      <col style="width: 33%" />
+      </colgroup>
+      <thead>
+      <tr>
+      <th>Regla</th>
+      <th>CHM / parqueo</th>
+      <th>HCM</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr>
+      <td>Documento</td>
+      <td><code>SerieDocumento = 'HN1'</code></td>
+      <td><code>SerieDocumento &lt;&gt; 'HN1'</code></td>
+      </tr>
+      <tr>
+      <td>Exclusión de pruebas en <code>SerieDte</code></td>
+      <td><code>NOT LIKE '%**PRUEBAS**%'</code></td>
+      <td><code>NOT LIKE '%PRUEBA%'</code></td>
+      </tr>
+      <tr>
+      <td><code>TIPO_FACTURA</code></td>
+      <td><code>CHM</code></td>
+      <td><code>HCM</code></td>
+      </tr>
+      <tr>
+      <td><code>ORIGEN_ATENCION</code></td>
+      <td>Cadena vacía</td>
+      <td><code>HOSPITALIZACION CENTRAL</code></td>
+      </tr>
+      <tr>
+      <td><code>NM_CONVENIO</code></td>
+      <td>Cadena vacía</td>
+      <td>Lista fija de NIT del <code>CASE</code>; los no incluidos se
+      clasifican como <code>PARTICULAR</code>.</td>
+      </tr>
+      <tr>
+      <td><code>ESTABLECIMIENTO_SAT</code></td>
+      <td><code>FACTURA PAGADA - PARQUEO</code></td>
+      <td><code>FACTURA CAMBIARIA</code></td>
+      </tr>
+      <tr>
+      <td>Signo para <code>IdTipoDocumento = 3</code></td>
+      <td>Conserva los importes originales.</td>
+      <td>Multiplica por -1 <code>SUBTOTAL</code> y
+      <code>MONTO_SIN_IMPUESTO</code>.</td>
+      </tr>
+      </tbody>
+      </table>
+      <p>En ambas ramas se exige <code>FechaAnulacion IS NULL</code> y
+      se excluye <code>IdTipoDocumento = 5</code>. Las comparaciones de
+      serie usan la intercalación
+      <code>SQL_Latin1_General_CP1_CI_AS</code>. Por la lógica SQL,
+      valores NULL en <code>SerieDocumento</code>, <code>SerieDte</code>
+      o <code>IdTipoDocumento</code> no satisfacen esos filtros. Las
+      listas de NIT y valores literales están en el script 02; son
+      reglas codificadas, no una consulta a <code>DIM_CONVENIO</code>.
+      Si cambian las reglas de negocio, deben revisarse y aprobarse
+      antes de cambiar el procedimiento.</p>
+      <h2 id="qué-hace-cada-script">6. Qué hace cada script</h2>
+      <ol type="1">
+      <li><strong>01</strong> usa <code>CREATE OR ALTER</code> para
+      definir <code>dbo.usp_Crear_FACT_FEL_DETALLE</code>; ejecutar el
+      archivo <strong>no crea la tabla</strong>. Al ejecutar después el
+      procedimiento, comprueba que exista <code>DIM_FECHA</code> y crea
+      la fact y su FK si la fact no existe. Si ya existe, informa y no
+      modifica ni valida su estructura.</li>
+      <li><strong>02</strong> define
+      <code>dbo.usp_Cargar_FACT_FEL_DETALLE</code>, pero <strong>no lo
+      ejecuta</strong>. El procedimiento registra una carga, prepara una
+      instantánea de la fuente y sincroniza la fact completa como se
+      explica en la sección 8.</li>
+      <li><strong>03</strong> modifica datos al ejecutarse: agrega solo
+      fechas faltantes del 01/01/2018 al 31/12/2027 y valida la
+      cobertura de ese intervalo en una transacción.
+      <code>SK_FECHA</code> se forma como <code>AAAAMMDD</code>, la
+      semana es ISO y los nuevos feriados se ponen en cero. No actualiza
+      fechas existentes ni establece el calendario oficial de feriados.
+      El rango no garantiza cubrir fechas FEL fuera de él.</li>
+      <li><strong>04</strong> modifica la restricción
+      <code>CK_ETL_CARGAS_ESTADO</code> para permitir
+      <code>FACT_OK</code> sin cambiar las filas existentes. Exige que
+      el CHECK esté habilitado, validado y tenga exactamente la
+      definición esperada por el script. Si difiere, se detiene sin
+      reemplazarlo. <strong>No es repetible sin revisión</strong>: una
+      vez agregado <code>FACT_OK</code>, la definición ya no coincide
+      con la esperada. Si el estado ya está permitido, verifíquelo y
+      omita el script; ante cualquier otra diferencia, consulte al
+      DBA.</li>
+      <li><strong>05</strong> define, pero no ejecuta,
+      <code>dbo.usp_CargarDimConvenio</code>. Toma convenios de
+      <code>STG_ATENCIONES</code> para <code>ORACLE_MV</code>, elimina
+      espacios de extremos y comprime espacios repetidos antes de
+      comprobar conflictos. Si un código conserva nombres distintos,
+      falla y revierte. Actualiza convenios existentes e inserta nuevos;
+      código 3 es particular, los demás se marcan como seguro, y nombres
+      con BUPA o PAN-AMERICAN se clasifican como internacionales. Es un
+      ajuste complementario del flujo de atenciones: <strong>no es
+      requisito de la carga FEL ni relaciona FEL con
+      DIM_CONVENIO</strong>. Sustituye la definición previa del
+      procedimiento al instalarlo, por lo que debe aprobarse por
+      separado.</li>
+      </ol>
+      <h2 id="preparación-y-orden-sugerido">7. Preparación y orden
+      sugerido</h2>
+      <p>Primero probar en un ambiente no productivo, con respaldo y
+      autorización. Los archivos copiados son evidencia y scripts
+      operativos: no ejecutarlos automáticamente solo por estar en esta
+      carpeta.</p>
+      <ol type="1">
+      <li><p>Verificar que existan <code>DW_HOSPITAL</code>,
+      <code>DW_HOSPITAL_STAGING</code> y <code>FEL</code> en la misma
+      instancia, con <code>dbo.DIM_FECHA</code> y
+      <code>ctl.ETL_CARGAS</code> compatibles. Revisar permisos para
+      leer <code>FEL.dbo.Dte</code>, <code>FEL.dbo.DteDetalle</code> y
+      fecha, escribir la fact y control ETL, y crear o alterar los
+      objetos pertinentes.</p></li>
+      <li><p>Confirmar con el DBA que
+      <code>ALLOW_SNAPSHOT_ISOLATION</code> esté habilitado en
+      <code>FEL</code> y <code>DW_HOSPITAL</code>. El procedimiento lo
+      exige y <strong>no lo habilita</strong>; cambiar esta opción puede
+      incrementar el uso de versionado.</p></li>
+      <li><p>Revisar la cobertura real de fechas de los documentos
+      seleccionados. Si procede, ejecutar el script 03; ampliar por
+      separado cualquier fecha necesaria fuera de 2018-2027. Validar los
+      feriados antes de usarlos.</p></li>
+      <li><p>Verificar que <code>FACT_OK</code> esté permitido en el
+      CHECK de control. Si no lo está, revisar y ejecutar el script 04
+      únicamente cuando su condición estricta sea aplicable.</p></li>
+      <li><p>Ejecutar el archivo 01 para definir el procedimiento y
+      luego ejecutar <code>EXEC dbo.usp_Crear_FACT_FEL_DETALLE;</code>
+      en <code>DW_HOSPITAL</code>. Si la fact ya existe, comprobar que
+      coincide con la definición antes de cargar.</p></li>
+      <li><p>Ejecutar el archivo 02 para definir el procedimiento.
+      Revisar filtros, integridad y alcance de la fuente, especialmente
+      por las eliminaciones descritas abajo. Ejecutarlo en
+      <code>DW_HOSPITAL</code>, sin transacción externa y con
+      <code>IMPLICIT_TRANSACTIONS</code> desactivado:</p>
+      <pre class="sql"><code>SET IMPLICIT_TRANSACTIONS OFF;
+EXEC dbo.usp_Cargar_FACT_FEL_DETALLE;</code></pre></li>
+      <li><p>Revisar el resultado y el control ETL. El script 05 es
+      opcional y tiene efectos independientes; solo instalarlo y
+      ejecutar el procedimiento de convenio cuando corresponda al flujo
+      de atenciones.</p></li>
+      </ol>
+      <h2 id="sincronización-auditoría-y-errores">8. Sincronización,
+      auditoría y errores</h2>
+      <p>La carga inserta en
+      <code>DW_HOSPITAL_STAGING.ctl.ETL_CARGAS</code> una entrada con
+      proceso <code>ETL_FACT_FEL</code>, origen <code>FEL</code> y tipo
+      <code>SQLSERVER</code>. Después verifica la fact, la fuente y el
+      aislamiento; inicia una transacción <code>SNAPSHOT</code> y pide
+      un bloqueo exclusivo de aplicación sin espera para impedir dos
+      cargas simultáneas del mismo procedimiento.</p>
+      <p>La tabla temporal <code>#FUENTE</code> tiene clave primaria
+      <code>ID_DETALLE</code>; un identificador duplicado provoca error.
+      Si no hay filas seleccionadas o falta alguna fecha en
+      <code>DIM_FECHA</code>, la carga falla antes de sincronizar.
+      Después:</p>
+      <ol type="1">
+      <li>Actualiza las filas existentes que cambiaron, comparando todos
+      los datos de negocio, incluidos textos en forma binaria.</li>
+      <li>Inserta los <code>ID_DETALLE</code> nuevos.</li>
+      <li><strong>Elimina de la fact todos los <code>ID_DETALLE</code>
+      ausentes de la fuente seleccionada</strong>, por ejemplo, los de
+      documentos anulados o que ahora quedan fuera de los filtros. No es
+      una carga solo incremental.</li>
+      <li>Actualiza el control a <code>FACT_OK</code> y confirma la fact
+      y ese estado juntos. Devuelve identificador, fecha y cantidades de
+      fuente, inserciones, actualizaciones y eliminaciones. El número
+      eliminado también se guarda en <code>MENSAJE</code> del
+      control.</li>
+      </ol>
+      <p>La protección contra fuente vacía <strong>no detecta una fuente
+      incompleta pero no vacía</strong>. Un problema de origen, permisos
+      o filtros que reduzca el conjunto puede producir eliminaciones
+      masivas: validar el alcance y contar las filas antes de cada
+      ejecución, especialmente en producción. No ejecutar si no se puede
+      confiar en que la fuente visible es el histórico completo
+      esperado.</p>
+      <p>Ante un error dentro del proceso se revierte la transacción y
+      se intenta marcar la carga <code>ERROR</code>, propagando el
+      error. Si también falla el registro de error, se informa
+      expresamente. Si el fallo ocurre antes de obtener
+      <code>ID_CARGA</code>, puede no existir registro de control.
+      <code>FECHA_CARGA</code> usa <code>GETDATE()</code> del servidor;
+      <code>FECHA_FIN</code> de control usa
+      <code>SYSUTCDATETIME()</code>.</p>
+      <h2 id="consultas-de-comprobación">9. Consultas de
+      comprobación</h2>
+      <p>Son consultas de lectura para ejecutar después de verificar las
+      bases y permisos. Comparar resultados con la fuente y con los
+      conteos devueltos por la ejecución; no implican por sí solas que
+      las reglas de negocio sean correctas.</p>
+      <pre class="sql"><code>-- Control: últimas ejecuciones de FEL y su resultado.
+SELECT TOP (20) ID_CARGA, ESTADO, FECHA_INICIO, FECHA_FIN,
+       FILAS_LEIDAS, FILAS_VALIDAS, FILAS_INSERTADAS,
+       FILAS_ACTUALIZADAS, MENSAJE
+FROM DW_HOSPITAL_STAGING.ctl.ETL_CARGAS
+WHERE COD_PROCESO = &#39;ETL_FACT_FEL&#39;
+ORDER BY ID_CARGA DESC;
+
+-- Alcance y totales: no mezclar monedas.
+SELECT ID_MONEDA, TIPO_FACTURA, COUNT_BIG(*) AS DETALLES,
+       MIN(FECHA_DTE) AS PRIMERA_FECHA, MAX(FECHA_DTE) AS ULTIMA_FECHA,
+       SUM(SUBTOTAL) AS SUBTOTAL, SUM(MONTO_SIN_IMPUESTO) AS SIN_IMPUESTO
+FROM DW_HOSPITAL.dbo.FACT_FEL_DETALLE
+GROUP BY ID_MONEDA, TIPO_FACTURA;
+
+-- Debe devolver cero: fechas inexistentes o inconsistentes con la cabecera.
+SELECT COUNT_BIG(*) AS FECHAS_INVALIDAS
+FROM DW_HOSPITAL.dbo.FACT_FEL_DETALLE AS F
+LEFT JOIN DW_HOSPITAL.dbo.DIM_FECHA AS D ON D.SK_FECHA = F.SK_FECHA_DTE
+WHERE D.SK_FECHA IS NULL OR D.FECHA &lt;&gt; CONVERT(date, F.FECHA_DTE);
+
+-- Estado de aislamiento requerido por la carga.
+SELECT name, snapshot_isolation_state_desc
+FROM sys.databases
+WHERE name IN (N&#39;FEL&#39;, N&#39;DW_HOSPITAL&#39;);</code></pre>
+      <p>Para una conciliación completa, contrastar los
+      <code>ID_DETALLE</code>, filtros, clasificaciones e importes de la
+      fact con las dos ramas exactas del script 02 en una misma ventana
+      de corte; también investigar diferencias de conteos y documentos
+      anulados. Las consultas anteriores son controles iniciales, no
+      sustituyen esa conciliación ni una prueba de carga.</p>
+    </article>
+    <div class="article-end"><span class="brand-mark brand-mark-small" aria-hidden="true">CM</span><div><strong>Centro Médico</strong><span>Documentación del data warehouse hospitalario</span></div></div>
+  </div>
+</section>
+
+  </main>
+  <footer class="footer"><div class="page-width"><span>Carlos Soto <span class="footer-dot">·</span> Analista de Inteligencia de Datos</span><span>Documentación técnica</span></div></footer>
+</body>
+</html>
