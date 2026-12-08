@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 850" role="img" aria-labelledby="title desc">
+  <title id="title">Arquitectura general del proceso analitico</title>
+  <desc id="desc">Tres rutas separadas: atenciones desde Oracle por SSIS hacia staging, dimensiones, hechos y Power BI; facturacion FEL hacia su fact con fecha compartida; y una replica Oracle independiente para VentasAtencion_Dinamico.</desc>
+  <defs>
+    <marker id="main-arrow" markerWidth="7" markerHeight="7" refX="5.5" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 Z" fill="#1a7f37"/></marker>
+    <marker id="fel-arrow" markerWidth="7" markerHeight="7" refX="5.5" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 Z" fill="#8250df"/></marker>
+    <marker id="replica-arrow" markerWidth="7" markerHeight="7" refX="5.5" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 Z" fill="#0969da"/></marker>
+    <style>
+      .bg{fill:#f6f8fa}.title{font:700 26px system-ui,sans-serif;fill:#1f2328}.subtitle{font:15px system-ui,sans-serif;fill:#57606a}
+      .lane{fill:#fff;stroke:#d8dee4;stroke-width:1.5;rx:20}.lane-label{font:700 14px system-ui,sans-serif;fill:#57606a;letter-spacing:.8px}
+      .node{stroke-width:1.7;rx:14;transition:filter .2s,stroke .2s}.node:hover{filter:drop-shadow(0 4px 7px #1f232822)}
+      .source{fill:#ddf4ff;stroke:#54aeff}.process{fill:#fbefff;stroke:#d8b9ff}.raw{fill:#fff8c5;stroke:#d4a72c}
+      .staging{fill:#fff8c5;stroke:#d4a72c}.dw{fill:#dafbe1;stroke:#4ac26b}.bi{fill:#ddf4ff;stroke:#54aeff}
+      .fel{fill:#fbefff;stroke:#d8b9ff}.replica{fill:#ddf4ff;stroke:#54aeff}.report{fill:#dafbe1;stroke:#4ac26b}
+      .name{font:700 15px system-ui,sans-serif;fill:#1f2328;text-anchor:middle}.detail{font:12px system-ui,sans-serif;fill:#57606a;text-anchor:middle}
+      .flow{fill:none;stroke-width:2;stroke-dasharray:6 8;animation:move 2s linear infinite}
+      .main-flow{stroke:#1a7f37;marker-end:url(#main-arrow)}.fel-flow{stroke:#8250df;marker-end:url(#fel-arrow)}.replica-flow{stroke:#0969da;marker-end:url(#replica-arrow)}
+      .note{font:12px system-ui,sans-serif;fill:#6e7781}
+      @keyframes move{to{stroke-dashoffset:-28}}@media(prefers-reduced-motion:reduce){.flow{animation:none}}
+    </style>
+  </defs>
+  <rect class="bg" width="1600" height="850" rx="20"/>
+  <text class="title" x="42" y="48">Arquitectura general</text>
+  <text class="subtitle" x="42" y="76">Rutas de atenciones, facturacion FEL y replica Oracle hacia sus consumidores.</text>
+
+  <rect class="lane" x="25" y="105" width="1550" height="250"/>
+  <text class="lane-label" x="50" y="135">ATENCIONES: ORACLE, SSIS, DATA WAREHOUSE Y POWER BI</text>
+  <path class="flow main-flow" d="M240 235 H280"/>
+  <path class="flow main-flow" d="M505 235 H545"/>
+  <path class="flow main-flow" d="M785 235 H825"/>
+  <path class="flow main-flow" d="M1060 235 H1100"/>
+  <path class="flow main-flow" d="M1340 235 H1380"/>
+  <g><rect class="node source" x="30" y="180" width="210" height="110"/><text class="name" x="135" y="217">Oracle MV / DBAMV</text><text class="detail" x="135" y="245">consulta de atenciones</text><text class="detail" x="135" y="267">ventana movil documentada</text></g>
+  <g><rect class="node process" x="280" y="180" width="225" height="110"/><text class="name" x="392" y="217">SSIS ETL_01</text><text class="detail" x="392" y="245">extrae y registra el lote</text><text class="detail" x="392" y="267">ID_CARGA</text></g>
+  <g><rect class="node raw" x="545" y="180" width="240" height="110"/><text class="name" x="665" y="217">RAW y control</text><text class="detail" x="665" y="245">ctl.ETL_CARGAS</text><text class="detail" x="665" y="267">landing.RAW_ATENCIONES</text></g>
+  <g><rect class="node staging" x="825" y="180" width="235" height="110"/><text class="name" x="942" y="217">stg.STG_ATENCIONES</text><text class="detail" x="942" y="245">tipado, validacion</text><text class="detail" x="942" y="267">deduplicacion y hash</text></g>
+  <g><rect class="node dw" x="1100" y="180" width="240" height="110"/><text class="name" x="1220" y="217">DW_HOSPITAL</text><text class="detail" x="1220" y="245">dimensiones compartidas</text><text class="detail" x="1220" y="267">FACT_ATENCIONES</text></g>
+  <g><rect class="node bi" x="1380" y="180" width="170" height="110"/><text class="name" x="1465" y="217">Power BI</text><text class="detail" x="1465" y="245">vistas pbi</text><text class="detail" x="1465" y="267">modelo y KPI</text></g>
+
+  <rect class="lane" x="25" y="385" width="1550" height="190"/>
+  <text class="lane-label" x="50" y="415">FACTURACION FEL: CIRCUITO SEPARADO</text>
+  <path class="flow fel-flow" d="M300 495 H370"/>
+  <path class="flow fel-flow" d="M650 495 H720"/>
+  <path class="flow fel-flow" d="M970 495 H1040"/>
+  <g><rect class="node fel" x="50" y="450" width="250" height="90"/><text class="name" x="175" y="484">FEL.dbo.Dte</text><text class="detail" x="175" y="509">y DteDetalle</text></g>
+  <g><rect class="node fel" x="370" y="450" width="280" height="90"/><text class="name" x="510" y="484">Procedimiento de carga</text><text class="detail" x="510" y="509">registra el resultado en control ETL</text></g>
+  <g><rect class="node fel" x="720" y="450" width="250" height="90"/><text class="name" x="845" y="484">FACT_FEL_DETALLE</text><text class="detail" x="845" y="509">grano por linea de detalle</text></g>
+  <g><rect class="node dw" x="1040" y="450" width="250" height="90"/><text class="name" x="1165" y="484">DIM_FECHA</text><text class="detail" x="1165" y="509">relacion compartida</text></g>
+  <text class="note" x="1310" y="478">Automatizacion de esta carga</text>
+  <text class="note" x="1310" y="499">en el maestro SSIS:</text>
+  <text class="note" x="1310" y="520">no confirmada en SSISDB.</text>
+
+  <rect class="lane" x="25" y="605" width="1550" height="210"/>
+  <text class="lane-label" x="50" y="635">REPLICA ORACLE Y REPORTE INDEPENDIENTE DEL DATA WAREHOUSE</text>
+  <path class="flow replica-flow" d="M270 725 H340"/>
+  <path class="flow replica-flow" d="M580 725 H650"/>
+  <path class="flow replica-flow" d="M890 725 H960"/>
+  <path class="flow replica-flow" d="M1200 725 H1270"/>
+  <g><rect class="node source" x="50" y="680" width="220" height="90"/><text class="name" x="160" y="714">Oracle MV</text><text class="detail" x="160" y="740">fuente de la replica</text></g>
+  <g><rect class="node process" x="340" y="680" width="240" height="90"/><text class="name" x="460" y="714">Job SQL Agent</text><text class="detail" x="460" y="740">ETL_OracleDBAMV</text></g>
+  <g><rect class="node replica" x="650" y="680" width="240" height="90"/><text class="name" x="770" y="714">ORACLE_DBAMV</text><text class="detail" x="770" y="740">replica en SQL Server</text></g>
+  <g><rect class="node process" x="960" y="680" width="240" height="90"/><text class="name" x="1080" y="714">Consulta SQL</text><text class="detail" x="1080" y="740">Estadisticas_atenciones</text></g>
+  <g><rect class="node report" x="1270" y="680" width="280" height="90"/><text class="name" x="1410" y="714">VentasAtencion_Dinamico</text><text class="detail" x="1410" y="740">informe y KPI</text></g>
+</svg>

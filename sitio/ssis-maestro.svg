@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 520" role="img" aria-labelledby="title desc">
+  <title id="title">Orquestacion del maestro SSIS</title>
+  <desc id="desc">El paquete de atenciones alimenta las dimensiones de paciente, convenio, servicio y fecha. Desde fecha salen las cargas de FEL y de hora; la dimension hora habilita el hecho de atenciones.</desc>
+  <defs>
+    <marker id="success-arrow" markerWidth="7" markerHeight="7" refX="5.5" refY="3.5" orient="auto">
+      <path d="M0 0 L7 3.5 L0 7 Z" fill="#1a7f37"/>
+    </marker>
+    <style>
+      .bg{fill:#f6f8fa}.title{font:700 25px system-ui,sans-serif;fill:#1f2328}.subtitle{font:15px system-ui,sans-serif;fill:#57606a}
+      .node{fill:#fff;stroke:#d0d7de;stroke-width:2;rx:16;transition:filter .2s,stroke .2s}
+      .node:hover{stroke:#0969da;filter:drop-shadow(0 5px 8px #1f232833)}
+      .package{fill:#ddf4ff;stroke:#54aeff}.dimension{fill:#fff8c5;stroke:#d4a72c}.fact{fill:#dafbe1;stroke:#4ac26b}
+      .name{font:700 17px system-ui,sans-serif;fill:#1f2328;text-anchor:middle}.kind{font:12px system-ui,sans-serif;fill:#57606a;text-anchor:middle;letter-spacing:.5px}
+      .flow{fill:none;stroke:#1a7f37;stroke-width:2.25;stroke-dasharray:6 9;marker-end:url(#success-arrow);animation:move 1.8s linear infinite}
+      .label{font:12px system-ui,sans-serif;fill:#1a7f37;font-weight:700}
+      @keyframes move{to{stroke-dashoffset:-30}}
+      @media(prefers-reduced-motion:reduce){.flow{animation:none}}
+    </style>
+  </defs>
+  <rect class="bg" width="1600" height="520" rx="20"/>
+  <text class="title" x="42" y="48">Maestro de cargas del almacen</text>
+  <text class="subtitle" x="42" y="76">Las restricciones verdes representan continuidad por exito; las ramas pueden ejecutarse en paralelo.</text>
+
+  <path class="flow" d="M240 220 H285"/>
+  <path class="flow" d="M495 220 H540"/>
+  <path class="flow" d="M750 220 H795"/>
+  <path class="flow" d="M1005 220 H1050"/>
+  <path class="flow" d="M1260 220 H1290 V135 H1320"/>
+  <path class="flow" d="M1260 220 H1290 V285 H1320"/>
+  <path class="flow" d="M1410 330 V390"/>
+
+  <text class="label" x="1268" y="115">Exito</text>
+  <text class="label" x="1268" y="310">Exito</text>
+  <text class="label" x="1420" y="365">Exito</text>
+
+  <g>
+    <rect class="node package" x="40" y="175" width="200" height="90"/>
+    <text class="kind" x="140" y="204">PAQUETE</text>
+    <text class="name" x="140" y="232">ETL_01_ATENCIONES</text>
+    <text class="kind" x="140" y="251">entrada de atenciones</text>
+  </g>
+  <g>
+    <rect class="node dimension" x="285" y="175" width="210" height="90"/>
+    <text class="kind" x="390" y="204">DIMENSION</text>
+    <text class="name" x="390" y="236">DIM_PACIENTE</text>
+  </g>
+  <g>
+    <rect class="node dimension" x="540" y="175" width="210" height="90"/>
+    <text class="kind" x="645" y="204">DIMENSION</text>
+    <text class="name" x="645" y="236">DIM_CONVENIO</text>
+  </g>
+  <g>
+    <rect class="node dimension" x="795" y="175" width="210" height="90"/>
+    <text class="kind" x="900" y="204">DIMENSION</text>
+    <text class="name" x="900" y="236">DIM_SERVICIO</text>
+  </g>
+  <g>
+    <rect class="node dimension" x="1050" y="175" width="210" height="90"/>
+    <text class="kind" x="1155" y="204">DIMENSION</text>
+    <text class="name" x="1155" y="236">DIM_FECHA</text>
+  </g>
+  <g>
+    <rect class="node package" x="1320" y="90" width="240" height="90"/>
+    <text class="kind" x="1440" y="119">PAQUETE</text>
+    <text class="name" x="1440" y="147">ETL_03_FACT_FEL</text>
+    <text class="kind" x="1440" y="166">detalle FEL</text>
+  </g>
+  <g>
+    <rect class="node dimension" x="1320" y="240" width="180" height="90"/>
+    <text class="kind" x="1410" y="269">DIMENSION</text>
+    <text class="name" x="1410" y="301">DIM_HORA</text>
+  </g>
+  <g>
+    <rect class="node fact" x="1320" y="390" width="250" height="90"/>
+    <text class="kind" x="1445" y="419">HECHO</text>
+    <text class="name" x="1445" y="447">ETL_02_FACT_ATENCIONES</text>
+    <text class="kind" x="1445" y="466">carga del hecho</text>
+  </g>
+</svg>

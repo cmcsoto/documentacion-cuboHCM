@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Flujo ETL | Documentación hospitalaria</title>
+  <script src="sitio/proteger.js"></script>
+  <link rel="stylesheet" href="sitio/estilos.css">
+  
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="inicio.html" aria-label="Ir al inicio">
+      <span class="brand-mark" aria-hidden="true">CM</span>
+      <span><strong>Centro Médico</strong><small>Inteligencia de datos</small></span>
+    </a>
+    <span class="topbar-label">DOCUMENTACIÓN TÉCNICA</span>
+  </header>
+  <nav class="site-nav" aria-label="Navegación principal">
+    <div class="page-width">
+      <a href="inicio.html">Inicio</a>
+      <a href="etl.html">Flujo ETL</a>
+      <a href="ssis.html">Guía SSIS</a>
+      <a href="modelo.html">Modelo estrella</a>
+      <a href="informes.html">Vistas Power BI</a>
+      <a href="proyecto.html">Guía del proyecto</a>
+      <a href="fel.html">Guía FEL</a>
+      <button class="nav-logout" type="button" id="cerrar-sesion">Cerrar sesión</button>
+    </div>
+  </nav>
+  <main id="inicio">
+    <section class="documentation documentation-page page-width" id="documentacion">
+  <aside class="sidebar" aria-label="Índice de documentación">
+    <div class="sidebar-top"><span class="sidebar-icon" aria-hidden="true">≡</span><div><strong>Contenido</strong><small>Documentación técnica</small></div></div>
+    <nav aria-label="Índice de secciones">
+      <ul>
+      <li><a href="#cómo-evolucionó-y-funciona-el-proceso-etl"
+      id="toc-cómo-evolucionó-y-funciona-el-proceso-etl">Cómo evolucionó
+      y funciona el proceso ETL</a>
+      <ul>
+      <li><a href="#de-un-informe-inicial-a-un-proceso-repetible"
+      id="toc-de-un-informe-inicial-a-un-proceso-repetible">1. De un
+      informe inicial a un proceso repetible</a></li>
+      <li><a href="#recorrido-de-atenciones-paso-a-paso"
+      id="toc-recorrido-de-atenciones-paso-a-paso">2. Recorrido de
+      atenciones, paso a paso</a></li>
+      <li><a
+      href="#fel-procedimiento-ejecutado-automatización-no-confirmada"
+      id="toc-fel-procedimiento-ejecutado-automatización-no-confirmada">3.
+      FEL: procedimiento ejecutado, automatización no
+      confirmada</a></li>
+      <li><a href="#evidencia-operativa-consultada"
+      id="toc-evidencia-operativa-consultada">4. Evidencia operativa
+      consultada</a></li>
+      <li><a href="#archivos-para-seguir-el-recorrido"
+      id="toc-archivos-para-seguir-el-recorrido">5. Archivos para seguir
+      el recorrido</a></li>
+      </ul></li>
+      </ul>
+    </nav>
+    <div class="sidebar-foot">DOCUMENTACIÓN LOCAL<br><span>Lectura y consulta interna</span></div>
+  </aside>
+  <div class="article-shell">
+    <div class="article-intro"><span class="status-dot"></span><span>DOCUMENTACIÓN DEL PROYECTO</span><span class="intro-separator"></span><span>SSIS · SQL SERVER · POWER BI</span></div>
+    <article class="prose">
+      <h1 id="cómo-evolucionó-y-funciona-el-proceso-etl">Cómo evolucionó
+      y funciona el proceso ETL</h1>
+      <p>Esta vista cuenta la evolución del trabajo desde el primer
+      informe en Power BI hasta la carga automatizada que hoy aparece en
+      SSISDB. Separa el prototipo histórico, los archivos de referencia,
+      el proceso desplegado y las cargas cuyo modo de ejecución todavía
+      no se ha confirmado.</p>
+      <h2 id="de-un-informe-inicial-a-un-proceso-repetible">1. De un
+      informe inicial a un proceso repetible</h2>
+      <h3 id="primera-etapa-csv-y-power-bi">Primera etapa: CSV y Power
+      BI</h3>
+      <p>El trabajo comenzó con un archivo CSV exportado desde Oracle.
+      Power BI usó ese archivo como entrada: Power Query preparó y
+      transformó los datos, se construyeron medidas DAX y luego las
+      páginas y gráficos del informe. Se presentaron las primeras vistas
+      y se identificaron ajustes visuales y de contenido pendientes.</p>
+      <p>Las referencias de <a
+      href="visor.html?archivo=POWER_BI%2FConsultas_Cubo_Seguros_PowerQuery.m.txt">Power
+      Query</a> y <a
+      href="visor.html?archivo=POWER_BI%2FMedidas_Cubo_Seguros.dax.txt">medidas DAX</a>
+      conservan parte de esa lógica. No son, por sí solas, prueba de la
+      configuración actual del modelo publicado. En particular, la
+      receta que lee <code>ventasHospital.csv</code> es una alternativa
+      histórica y no describe el origen que se observó en el PBIX
+      vigente.</p>
+      <h3 id="cambio-de-enfoque-integrar-con-ssis-y-sql-server">Cambio
+      de enfoque: integrar con SSIS y SQL Server</h3>
+      <p>Después se pidió que la preparación de datos ocurriera antes de
+      Power BI y de forma repetible. El trabajo pasó a organizarse en
+      paquetes SSIS, tablas de control, una zona RAW, una zona STG
+      tipada y validada, procedimientos SQL para las dimensiones y una
+      tabla de hechos. Así, Power BI pudo enfocarse en el modelo, las
+      medidas y la visualización, en lugar de ser el único lugar donde
+      ocurren las transformaciones.</p>
+      <p>El proyecto conserva una alternativa de SSIS para CSV, pero
+      <strong>el maestro desplegado que se verificó no la usa</strong>:
+      el paquete ejecutado consulta Oracle directamente. Por eso, el CSV
+      explica el origen del prototipo y una ruta alternativa, no una
+      dependencia del proceso que hoy se observa en producción.</p>
+      <h2 id="recorrido-de-atenciones-paso-a-paso">2. Recorrido de
+      atenciones, paso a paso</h2>
+      <figure>
+      <img src="sitio/arquitectura-general.svg"
+      alt="Diagrama visual del flujo ETL y sus circuitos de datos" />
+      <figcaption aria-hidden="true">Diagrama visual del flujo ETL y sus
+      circuitos de datos</figcaption>
+      </figure>
+      <h3 id="mapa-de-linaje-y-estado-de-evidencia">Mapa de linaje y
+      estado de evidencia</h3>
+      <p>La tabla resume lo que describen los archivos locales y lo que
+      se pudo observar en SQL Server. <strong>Diseño local</strong> no
+      significa que la misma definición esté instalada;
+      <strong>ejecución observada</strong> es una fotografía del
+      historial, no una garantía de que el dato siga actualizado.</p>
+      <table>
+      <colgroup>
+      <col style="width: 33%" />
+      <col style="width: 33%" />
+      <col style="width: 33%" />
+      </colgroup>
+      <thead>
+      <tr>
+      <th>Objeto / grano</th>
+      <th>Linaje según el diseño local</th>
+      <th>Despliegue o ejecución observada</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr>
+      <td>Consulta de atenciones / una fila agregada por atención y sus
+      dimensiones de salida</td>
+      <td>La consulta Oracle lee <code>DBAMV.ATENDIME</code> y sus
+      relaciones de facturación, paciente, convenio y origen; produce
+      columnas de atención e importes. Aplica una ventana móvil de 30
+      días.</td>
+      <td><strong>Ejecución:</strong> el maestro SSISDB 165 terminó
+      correctamente el 08/12/2026. <strong>Pendiente:</strong> comparar
+      la consulta guardada con la versión desplegada para confirmar
+      equivalencia exacta.</td>
+      </tr>
+      <tr>
+      <td><code>landing.RAW_ATENCIONES</code> / una fila recibida por
+      lote y número de fila</td>
+      <td>El extracto Oracle se escribe como columnas RAW de texto,
+      junto con <code>ID_CARGA</code> y <code>NUMERO_FILA</code>. El
+      esquema también admite la ruta CSV histórica.</td>
+      <td><strong>Ejecución:</strong> el lote 83 registró 13,925 filas
+      RAW y válidas, sin rechazos. La carga observada usó el paquete
+      Oracle; no demuestra que la alternativa CSV se haya
+      ejecutado.</td>
+      </tr>
+      <tr>
+      <td><code>stg.STG_ATENCIONES</code> / una fila vigente por
+      <code>SISTEMA_ORIGEN + CD_ATENDIMENTO</code></td>
+      <td>Las filas RAW pasan por conversión de tipos, validación,
+      registro de errores, deduplicación y hash antes de quedar en STG;
+      se insertan nuevas atenciones y se actualizan las que
+      cambiaron.</td>
+      <td><strong>Ejecución:</strong> el lote 83 terminó
+      <code>STG_OK</code>, con 42 inserciones, 3 actualizaciones y 0
+      rechazadas. Las definiciones del repositorio deben cotejarse con
+      las instaladas.</td>
+      </tr>
+      <tr>
+      <td><code>DIM_PACIENTE</code>, <code>DIM_CONVENIO</code>,
+      <code>DIM_SERVICIO</code></td>
+      <td>STG aporta códigos y nombres de paciente, convenio y servicio;
+      los cargadores generan claves sustitutas y atributos calculados
+      para las dimensiones.</td>
+      <td><strong>Diseño local:</strong> procedimientos individuales en
+      <code>SP_SQL</code>. <strong>Ejecución:</strong> las tareas del
+      maestro del 08/12 terminaron correctamente según SSISDB; no se
+      cotejaron aquí las definiciones físicas de cada dimensión.</td>
+      </tr>
+      <tr>
+      <td><code>DIM_FECHA</code> y <code>DIM_HORA</code></td>
+      <td><code>DIM_FECHA</code> genera el calendario desde el año
+      actual hasta el siguiente; <code>DIM_HORA</code> genera las 24
+      horas. La fact resuelve sus claves a partir de las fechas y hora
+      de atención.</td>
+      <td><strong>Diseño local:</strong> procedimientos
+      <code>usp_CargarDimFecha</code> y <code>usp_CargarDimHora</code>.
+      <strong>Ejecución:</strong> incluidas en el recorrido del maestro
+      exitoso; no se validó la cobertura física actual del
+      calendario.</td>
+      </tr>
+      <tr>
+      <td><code>FACT_ATENCIONES</code> / una fila por
+      <code>SISTEMA_ORIGEN + CD_ATENDIMENTO</code> según el
+      procedimiento local</td>
+      <td>La carga resuelve claves con STG y dimensiones, calcula
+      fechas, importes, duración e indicadores de calidad y publica
+      datos en la fact; las vistas <code>pbi.vw_*</code> alimentan el
+      modelo Power BI.</td>
+      <td><strong>Ejecución:</strong> el paquete de atenciones aparece
+      en el maestro exitoso. El lote 83 no equivale a un conteo
+      conciliado de la fact; tampoco se consultó la última actualización
+      publicada de Power BI.</td>
+      </tr>
+      <tr>
+      <td>Modelo de Power BI / modelo semántico y medidas</td>
+      <td>El modelo revisado en modo Import consume vistas
+      <code>DW_HOSPITAL.pbi.vw_*</code> y contiene medidas DAX, KPI y
+      visualizaciones. El CSV y las consultas Power Query/DAX guardadas
+      corresponden a referencias históricas, no prueban la configuración
+      publicada actual.</td>
+      <td><strong>Evidencia disponible:</strong> la documentación
+      registra la revisión del PBIX local. <strong>Pendiente:</strong>
+      no se consultó el historial de actualización de Power BI Service
+      ni se cotejó el PBIX publicado.</td>
+      </tr>
+      <tr>
+      <td><code>FACT_FEL_DETALLE</code> / una fila por
+      <code>DteDetalle.IdDetalle</code></td>
+      <td>El procedimiento local procesa <code>FEL.dbo.Dte</code> y
+      <code>DteDetalle</code> para producir la fact; en este diseño solo
+      comparte <code>DIM_FECHA</code> y no deriva de STG de
+      atenciones.</td>
+      <td><strong>Ejecución:</strong> dos lotes <code>FACT_OK</code> el
+      04/12/2026. <strong>No demostrado:</strong> que el paquete FEL
+      esté automatizado en el maestro SSISDB o que se ejecute
+      periódicamente.</td>
+      </tr>
+      <tr>
+      <td><code>VentasAtencion_Dinamico</code> / consulta aparte</td>
+      <td>El job mantiene la réplica <code>ORACLE_DBAMV</code> desde
+      Oracle MV; una consulta SQL alimenta el modelo Power BI. Esta
+      consulta no consume las facts del DW.</td>
+      <td><strong>Ejecución:</strong> se observó un job de actualización
+      de la réplica; su actualización no prueba que el modelo Power BI
+      se haya actualizado.</td>
+      </tr>
+      </tbody>
+      </table>
+      <h3 id="extracción-y-control-del-lote">2.1 Extracción y control
+      del lote</h3>
+      <p>En el flujo desplegado, <code>ETL_01_ATENCIONES_ORACLE</code>
+      ejecuta la extracción desde Oracle MV. La consulta Oracle
+      documentada usa una ventana móvil de 30 días para las atenciones;
+      no debe interpretarse como una recarga histórica completa. La
+      conexión CSV sigue disponible en los archivos del proyecto como
+      paquete alternativo, pero no aparece como hijo del maestro
+      desplegado consultado.</p>
+      <p>El paquete abre un lote en
+      <code>DW_HOSPITAL_STAGING.ctl.ETL_CARGAS</code>. El identificador
+      <code>ID_CARGA</code> enlaza el lote con las filas recibidas,
+      errores y mensajes. Las tablas de control registran estado,
+      conteos y errores para poder seguir una ejecución sin depender
+      solo del mensaje general de SSIS.</p>
+      <h3 id="recepción-sin-alterar-el-dato-de-origen">2.2 Recepción sin
+      alterar el dato de origen</h3>
+      <p>Las filas se escriben en <code>landing.RAW_ATENCIONES</code>.
+      Allí los campos de negocio se guardan como texto, junto con
+      <code>ID_CARGA</code> y <code>NUMERO_FILA</code>. Esta capa
+      conserva lo recibido y permite rastrear una fila hasta su lote
+      antes de convertirla.</p>
+      <p>El esquema y el procedimiento actuales documentan el origen
+      histórico como CSV, pero el mismo RAW también recibe el flujo
+      extraído directamente por el paquete Oracle. La ruta de entrada no
+      cambia la función de la capa: preservar la fila recibida para
+      validarla después.</p>
+      <h3 id="conversión-validación-e-historial-en-stg">2.3 Conversión,
+      validación e historial en STG</h3>
+      <p><code>stg.usp_ProcesarAtencionesDesdeRaw</code> recorta
+      espacios y convierte códigos, fechas, horas e importes a tipos
+      SQL. Las filas con datos obligatorios inválidos o formatos que no
+      se pueden interpretar quedan registradas en
+      <code>ctl.ETL_ERRORES</code>; las filas inválidas no pasan a STG.
+      También detecta atenciones duplicadas dentro del mismo lote y
+      conserva la fila de mayor <code>NUMERO_FILA</code>.</p>
+      <p>Para los registros válidos, el procedimiento calcula duración,
+      indicadores de saldo negativo, discrepancia entre cuenta, hospital
+      y ajenos, y tiempos atípicos. Calcula además un hash del
+      contenido. <code>stg.STG_ATENCIONES</code> conserva una fila
+      vigente por <code>SISTEMA_ORIGEN + CD_ATENDIMENTO</code>:
+      actualiza solo si cambió el contenido e inserta una atención
+      nueva. No elimina de STG las atenciones que no llegaron en una
+      extracción posterior.</p>
+      <p>Al finalizar, el lote cambia a <code>STG_OK</code> y registra
+      filas RAW, válidas, insertadas, actualizadas y rechazadas. Las
+      fechas <code>datetime2</code> de control y recepción se generan
+      con <code>SYSUTCDATETIME()</code>; se guardan en UTC sin un
+      desplazamiento horario dentro del dato.</p>
+      <h3 id="dimensiones-y-hecho">2.4 Dimensiones y hecho</h3>
+      <p>Después de procesar STG, el maestro ejecuta los cargadores de
+      <code>DIM_PACIENTE</code>, <code>DIM_CONVENIO</code>,
+      <code>DIM_SERVICIO</code>, <code>DIM_FECHA</code> y
+      <code>DIM_HORA</code>. Las dimensiones convierten códigos de
+      negocio en claves sustitutas para agrupar atenciones por paciente,
+      pagador/convenio, tipo de servicio, fecha y hora. Las reglas de
+      clasificación de convenio, servicio, calendario y horas deben
+      validarse con negocio; los SQL del repositorio contienen
+      alternativas que no son todas equivalentes a las definiciones
+      instaladas.</p>
+      <p><code>ETL_02_CARGAR_FACT_ATENCIONES</code> llama a
+      <code>dbo.usp_CargarFactAtenciones</code>. La carga relaciona STG
+      con las dimensiones, actualiza atenciones existentes e inserta las
+      nuevas en <code>DW_HOSPITAL.dbo.FACT_ATENCIONES</code>. La clave
+      de negocio es el origen más el código de atención; la fact guarda
+      las claves de las dimensiones, medidas financieras, duración,
+      indicadores de calidad y el <code>ID_CARGA_ULTIMA</code> que
+      permite rastrear la última carga que la modificó.</p>
+      <p>La versión local del procedimiento usa <code>INNER JOIN</code>
+      para varias dimensiones. Si falta una correspondencia, esa
+      atención puede no llegar a la fact; por eso un resultado exitoso
+      del paquete no sustituye la conciliación de conteos entre STG y la
+      fact. La carga actualiza e inserta; no elimina de la fact las
+      filas ausentes de STG.</p>
+      <h3 id="consumo-en-power-bi">2.5 Consumo en Power BI</h3>
+      <p>El cubo de seguros consume vistas <code>pbi.vw_*</code> de
+      <code>DW_HOSPITAL</code> y el modelo revisado trabaja en modo
+      Import. Las medidas DAX y las páginas visuales convierten esas
+      tablas en KPI e informes. La actualización del ETL y la
+      actualización publicada de Power BI son operaciones distintas: que
+      SSIS termine correctamente no demuestra que el PBIX se haya
+      actualizado.</p>
+      <p>El informe <strong>Ventas por atención dinámico</strong> es
+      otra ruta: una carga aparte actualiza la réplica
+      <code>ORACLE_DBAMV</code>, y una consulta SQL alimenta ese modelo.
+      No consume <code>FACT_ATENCIONES</code> ni
+      <code>FACT_FEL_DETALLE</code>; sus resultados deben validarse
+      contra su propia fuente y fecha de actualización.</p>
+      <h2
+      id="fel-procedimiento-ejecutado-automatización-no-confirmada">3.
+      FEL: procedimiento ejecutado, automatización no confirmada</h2>
+      <p><code>FACT_FEL_DETALLE</code> representa líneas de facturación
+      electrónica y no es una extensión de <code>FACT_ATENCIONES</code>.
+      El paquete <code>ETL_03_CARGAR_FACT_FEL</code> aparece en la copia
+      local, pero no en los pasos del maestro desplegado ni en los
+      historiales consultados de SQL Server Agent y SSISDB.</p>
+      <p>Sí hay evidencia de que el procedimiento FEL se ejecutó:
+      <code>ctl.ETL_CARGAS</code> registra dos lotes
+      <code>FACT_OK</code> del 04/12/2026 para
+      <code>ETL_FACT_FEL</code>, ambos con 1,772,573 filas leídas y
+      válidas. El primero registró 1,772,573 inserciones; el segundo,
+      cero inserciones y cero actualizaciones. El mensaje de ambos lotes
+      registra cero detalles eliminados. Esos registros no identifican
+      por sí mismos si la ejecución fue manual o desde otro mecanismo.
+      Por tanto, el hecho está cargado y el procedimiento dejó control,
+      pero <strong>su orquestación automática en el maestro actual no
+      está demostrada</strong>.</p>
+      <p>La fact FEL comparte <code>DIM_FECHA</code> con el modelo
+      hospitalario, pero tiene un grano y reglas propios. La <a
+      href="fel.html">guía FEL</a> detalla sus
+      filtros, columnas, validaciones y el riesgo de eliminar filas que
+      ya no aparezcan en la fuente seleccionada.</p>
+      <h2 id="evidencia-operativa-consultada">4. Evidencia operativa
+      consultada</h2>
+      <p>Consulta de solo lectura al servidor SQL Server el
+      <strong>08/12/2026 a las 09:26, hora de Guatemala
+      (UTC-06:00)</strong>:</p>
+      <table>
+      <colgroup>
+      <col style="width: 50%" />
+      <col style="width: 50%" />
+      </colgroup>
+      <thead>
+      <tr>
+      <th>Evidencia</th>
+      <th>Resultado observado</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr>
+      <td>SSISDB, ejecución 165 de
+      <code>ETL_VentasHospitalDW / ETL_00_MAESTRO.dtsx</code></td>
+      <td>Inició el 08/12 a las 07:00 y terminó correctamente. Sus 14
+      estadísticas de ejecutables terminaron con resultado exitoso. No
+      aparece una tarea FEL en ese recorrido.</td>
+      </tr>
+      <tr>
+      <td>Control STG, lote 83 (<code>ETL_ATENCIONES_ORACLE</code>)</td>
+      <td><code>STG_OK</code>; 13,925 filas RAW y válidas, 42
+      inserciones, 3 actualizaciones y 0 rechazadas. La hora UTC sin
+      zona del control corresponde a aproximadamente 07:00 local.</td>
+      </tr>
+      <tr>
+      <td>Almacén STG consultado</td>
+      <td>2,207,885 filas acumuladas en <code>RAW_ATENCIONES</code>;
+      167,957 atenciones vigentes en <code>STG_ATENCIONES</code>. La
+      tabla STG va del 02/01/2026 al 08/12/2026 en fecha de atención; no
+      implica que cada extracción vuelva a leer todo ese intervalo.</td>
+      </tr>
+      <tr>
+      <td>Control FEL</td>
+      <td>Dos lotes <code>FACT_OK</code> el 04/12, con 1,772,573 filas
+      válidas y 0 eliminaciones reportadas cada uno; no se halló un job
+      Agent FEL ni una ejecución FEL en SSISDB en esta consulta.</td>
+      </tr>
+      <tr>
+      <td>Actualización de Power BI</td>
+      <td>No se consultó el historial del servicio Power BI; no se
+      afirma que los informes publicados estén actualizados.</td>
+      </tr>
+      </tbody>
+      </table>
+      <p>Es una fotografía puntual, no un monitor en vivo. Las marcas de
+      tiempo de SSISDB incluyen el desplazamiento <code>-06:00</code>;
+      los campos <code>datetime2</code> de control se almacenan como UTC
+      sin zona. Al comparar ambas fuentes, normalizar primero la zona
+      horaria.</p>
+      <h2 id="archivos-para-seguir-el-recorrido">5. Archivos para seguir
+      el recorrido</h2>
+      <table>
+      <colgroup>
+      <col style="width: 50%" />
+      <col style="width: 50%" />
+      </colgroup>
+      <thead>
+      <tr>
+      <th>Etapa</th>
+      <th>Referencia</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr>
+      <td>Diseño de landing, RAW, control, STG y validación</td>
+      <td><a
+      href="visor.html?archivo=01_STAGING%2FDW_HOSPITAL_STAGING_SQLServer2019.sql">Script de
+      staging</a></td>
+      </tr>
+      <tr>
+      <td>Estructura de dimensiones y hechos</td>
+      <td><a href="visor.html?archivo=02_DW%2F01_DW_HOSPITAL_ESTRUCTURA.sql">Estructura del
+      DW</a></td>
+      </tr>
+      <tr>
+      <td>Alternativa de carga conjunta de dimensiones desde STG</td>
+      <td><a
+      href="visor.html?archivo=02_DW%2F02_DW_HOSPITAL_CARGAR_DIMENSIONES_DESDE_STG.sql">Carga
+      de dimensiones</a></td>
+      </tr>
+      <tr>
+      <td>Cargadores locales de dimensiones</td>
+      <td><a href="visor.html?archivo=SP_SQL%2Fdbo.usp_CargarDimPaciente.SQL">Paciente</a>,
+      <a href="visor.html?archivo=SP_SQL%2Fdbo.usp_CargarDimConvenio.SQL">convenio</a>, <a
+      href="visor.html?archivo=SP_SQL%2Fdbo.usp_CargarDimServicio.SQL">servicio</a>, <a
+      href="visor.html?archivo=SP_SQL%2Fdbo.usp_CargarDimFecha.SQL">fecha</a> y <a
+      href="visor.html?archivo=SP_SQL%2Fdbo.usp_CargarDimHora.SQL">hora</a></td>
+      </tr>
+      <tr>
+      <td>Consultas y medidas de la etapa de Power BI</td>
+      <td><a
+      href="visor.html?archivo=POWER_BI%2FConsultas_Cubo_Seguros_PowerQuery.m.txt">Power
+      Query</a> · <a
+      href="visor.html?archivo=POWER_BI%2FMedidas_Cubo_Seguros.dax.txt">DAX</a></td>
+      </tr>
+      <tr>
+      <td>Flujo operativo y límites del modelo</td>
+      <td><a href="proyecto.html">Guía del
+      proyecto</a></td>
+      </tr>
+      <tr>
+      <td>Reglas del hecho FEL</td>
+      <td><a href="fel.html">Guía FEL</a></td>
+      </tr>
+      </tbody>
+      </table>
+      <p>Los archivos de paquetes SSIS guardados localmente no bastan
+      para afirmar que sean la misma versión que está desplegada. Para
+      una reproducción exacta, comparar paquete, configuración efectiva
+      y definiciones de procedimientos instaladas antes de modificar o
+      ejecutar cargas.</p>
+    </article>
+    <div class="article-end"><span class="brand-mark brand-mark-small" aria-hidden="true">CM</span><div><strong>Centro Médico</strong><span>Documentación del data warehouse hospitalario</span></div></div>
+  </div>
+</section>
+
+  </main>
+  <footer class="footer"><div class="page-width"><span>Carlos Soto <span class="footer-dot">·</span> Analista de Inteligencia de Datos</span><span>Documentación técnica</span></div></footer>
+</body>
+</html>

@@ -20,6 +20,8 @@
   <nav class="site-nav" aria-label="Navegación principal">
     <div class="page-width">
       <a href="inicio.html">Inicio</a>
+      <a href="etl.html">Flujo ETL</a>
+      <a href="ssis.html">Guía SSIS</a>
       <a href="modelo.html">Modelo estrella</a>
       <a href="informes.html">Vistas Power BI</a>
       <a href="proyecto.html">Guía del proyecto</a>
@@ -30,7 +32,7 @@
   <main id="inicio">
     <section class="documentation documentation-page page-width" id="documentacion">
   <aside class="sidebar" aria-label="Índice de documentación">
-    <div class="sidebar-top"><span class="sidebar-icon" aria-hidden="true">≡</span><div><strong>Contenido</strong><small>Guía del proyecto</small></div></div>
+    <div class="sidebar-top"><span class="sidebar-icon" aria-hidden="true">≡</span><div><strong>Contenido</strong><small>Documentación técnica</small></div></div>
     <nav aria-label="Índice de secciones">
       <ul>
       <li><a href="#documentación-de-fact_fel_detalle"
@@ -77,9 +79,18 @@
       <p>Esta carpeta conserva el diseño y los scripts utilizados para
       incorporar el detalle de facturación electrónica FEL al data
       warehouse hospitalario. Esta guía describe lo que hacen los
-      archivos, sus dependencias y cómo comprobar el resultado. Es una
-      descripción del código entregado, no una certificación de que se
-      haya ejecutado en una instancia específica.</p>
+      archivos, sus dependencias y cómo comprobar el resultado. El
+      explorador SQL muestra instalada la tabla y el procedimiento de
+      carga. La consulta de solo lectura del 08/12/2026 encontró dos
+      registros <code>FACT_OK</code> de <code>ETL_FACT_FEL</code> en el
+      control ETL, ambos con 1,772,573 filas válidas y cero
+      eliminaciones reportadas. No se encontró un job de SQL Agent ni
+      una ejecución FEL en SSISDB; el <code>ETL_03</code> local tampoco
+      apareció en el maestro desplegado consultado. Los registros
+      confirman ejecuciones satisfactorias del procedimiento, pero no
+      identifican si fueron manuales o disparadas por otro mecanismo.
+      Por tanto, su operación automática en el maestro no quedó
+      confirmada.</p>
       <p>La fact FEL es independiente de <code>FACT_ATENCIONES</code>:
       representa líneas de documentos FEL, no atenciones. Ambas
       comparten <code>DIM_FECHA</code>, pero no existe una relación
@@ -165,30 +176,28 @@
       Server y no es una tabla analítica del modelo.</p>
       <p>La estructura previa de dimensiones y
       <code>FACT_ATENCIONES</code> está en <a
-      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2F02_DW%2F01_DW_HOSPITAL_ESTRUCTURA.sql">estructura
-      DW</a> y el control ETL base en <a
-      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2F01_STAGING%2FDW_HOSPITAL_STAGING_SQLServer2019.sql">staging</a>.
+      href="visor.html?archivo=02_DW%2F01_DW_HOSPITAL_ESTRUCTURA.sql">estructura DW</a> y el
+      control ETL base en <a
+      href="visor.html?archivo=01_STAGING%2FDW_HOSPITAL_STAGING_SQLServer2019.sql">staging</a>.
       La guía general y sus limitaciones están en <a
-      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2FLEEME.txt">LEEME.txt</a>.</p>
+      href="proyecto.html">la guía del
+      proyecto</a>.</p>
       <h2 id="modelo-y-grano">3. Modelo y grano</h2>
-      <pre class="text"><code>FEL.dbo.Dte (cabecera) -- IdDte --&gt; FEL.dbo.DteDetalle (líneas)
-                                            |
-                                            v
-                              dbo.FACT_FEL_DETALLE
-                                            |
-                                  SK_FECHA_DTE (muchos)
-                                            |
-                                  SK_FECHA (uno)
-                                            v
-                                    dbo.DIM_FECHA</code></pre>
+      <figure>
+      <img src="sitio/ssis-fel-modelo.svg"
+      alt="Diagrama de la carga FEL y su relacion con la dimension de fecha" />
+      <figcaption aria-hidden="true">Diagrama de la carga FEL y su
+      relacion con la dimension de fecha</figcaption>
+      </figure>
       <p>El grano es <strong>una fila por
       <code>DteDetalle.IdDetalle</code> seleccionado</strong>.
       <code>ID_DETALLE</code> es la clave primaria de la fact, no una
       identidad generada por el DW. <code>ID_DTE</code> y
       <code>LINEA</code> permiten identificar la cabecera y la línea de
-      origen. La única FK creada por el procedimiento es
-      <code>SK_FECHA_DTE -&gt; DIM_FECHA.SK_FECHA</code>, obtenida
-      comparando la fecha sin hora de <code>Dte.FechaDte</code> con
+      origen. La única FK creada por el procedimiento es La FK
+      <code>FACT_FEL_DETALLE.SK_FECHA_DTE</code> referencia
+      <code>DIM_FECHA.SK_FECHA</code>; se obtiene comparando la fecha
+      sin hora de <code>Dte.FechaDte</code> con
       <code>DIM_FECHA.FECHA</code>.</p>
       <p>La descripción, cliente, NIT, convenio y establecimiento se
       guardan como atributos de texto en la fact.

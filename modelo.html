@@ -21,6 +21,8 @@
   <nav class="site-nav" aria-label="Navegación principal">
     <div class="page-width">
       <a href="inicio.html">Inicio</a>
+      <a href="etl.html">Flujo ETL</a>
+      <a href="ssis.html">Guía SSIS</a>
       <a href="modelo.html">Modelo estrella</a>
       <a href="informes.html">Vistas Power BI</a>
       <a href="proyecto.html">Guía del proyecto</a>
@@ -32,7 +34,7 @@
     <section class="visual-section visual-page page-width" id="modelo-estrella-visual">
   <div class="section-heading">
     <div><p class="section-kicker">MODELO DE DATOS</p><h1>Modelo estrella hospitalario</h1></div>
-    <p>Selecciona una tabla para explorar sus campos y relaciones. Usa los controles para acercar o alejar y arrastra el diagrama para desplazarte.</p>
+    <p>Busca tablas o campos y filtra dimensiones, hechos y objetos técnicos. Selecciona una tabla para consultar su grano, claves y linaje; arrastra los cuadros para moverlos o usa las flechas del teclado.</p>
   </div>
   <div class="visual-card">
     <div class="diagram-top">
@@ -40,8 +42,20 @@
       <span class="diagram-badge">MODELO ESTRELLA</span>
     </div>
     <div class="model-toolbar" aria-label="Controles del diagrama">
-      <div><button type="button" id="zoom-in" aria-label="Acercar diagrama">+</button><button type="button" id="zoom-out" aria-label="Alejar diagrama">−</button><button type="button" id="zoom-reset">Restablecer</button></div>
+      <div><button type="button" id="zoom-in" aria-label="Acercar diagrama">+</button><button type="button" id="zoom-out" aria-label="Alejar diagrama">−</button><button type="button" id="zoom-reset" aria-label="Restablecer zoom, desplazamiento y posición de tablas">Restablecer</button></div>
       <span id="zoom-level" aria-live="polite">100 %</span>
+    </div>
+    <div class="model-explorer-controls">
+      <label class="model-search" for="model-search">Buscar tabla o campo
+        <input id="model-search" type="search" autocomplete="off" placeholder="Ej. paciente, fecha, SK_...">
+      </label>
+      <fieldset class="model-filters">
+        <legend>Mostrar</legend>
+        <label><input id="filter-dimensions" type="checkbox" checked> Dimensiones</label>
+        <label><input id="filter-facts" type="checkbox" checked> Hechos</label>
+        <label><input id="filter-technical" type="checkbox"> Objetos técnicos</label>
+      </fieldset>
+      <span id="model-results-count" role="status" aria-live="polite"></span>
     </div>
     <div class="model-workspace">
       <div class="model-canvas" id="model-canvas">

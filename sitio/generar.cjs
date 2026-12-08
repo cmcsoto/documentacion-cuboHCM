@@ -15,7 +15,7 @@ function parseDbml(text) {
     const start = /^Table\s+(\w+)\s*\{$/.exec(line);
     if (start) {
       if (table) throw new Error(`Tabla anidada: ${line}`);
-      table = { name: start[1], columns: [] };
+      table = { name: start[1], columns: [], note: '' };
       tables.push(table);
       continue;
     }
@@ -24,7 +24,13 @@ function parseDbml(text) {
       continue;
     }
     if (table) {
-      if (!line || line.startsWith('//') || line.startsWith('Note:')) continue;
+      if (line.startsWith('Note:')) {
+        const note = /^Note:\s*'([^']*)'$/.exec(line);
+        if (!note) throw new Error(`Nota DBML no reconocida: ${line}`);
+        table.note = note[1];
+        continue;
+      }
+      if (!line || line.startsWith('//')) continue;
       const column = /^(\w+)\s+(\w+(?:\([^)]*\))?)(?:\s+\[(.*)\])?$/.exec(line);
       if (!column) throw new Error(`Columna DBML no reconocida: ${line}`);
       const options = column[3] || '';
@@ -71,6 +77,8 @@ function documentHtml(file) {
   if (result.status !== 0) throw new Error(`Pandoc falló para ${file}: ${result.stderr}`);
   return result.stdout
     .replaceAll('href="README_PROYECTO_DW_SSIS_POWER_BI.md"', 'href="proyecto.html"')
+    .replaceAll('href="README_FLUJO_ETL.md"', 'href="etl.html"')
+    .replaceAll('href="README_GUIA_SSIS.md"', 'href="ssis.html"')
     .replaceAll('href="README_FACT_FEL_DETALLE.md"', 'href="fel.html"');
 }
 
@@ -116,6 +124,8 @@ const template = read(path.join('sitio', 'plantilla.html'));
 const model = parseDbml(read('Diseno_Modelo_Estrella_Hospital_FEL.dbml'));
 const pages = [
   ['inicio.html', 'Inicio', read(path.join('sitio', 'inicio.html'))],
+  ['etl.html', 'Flujo ETL', documentHtml('README_FLUJO_ETL.md')],
+  ['ssis.html', 'Guía práctica de SSIS', documentHtml('README_GUIA_SSIS.md')],
   ['modelo.html', 'Modelo estrella', read(path.join('sitio', 'modelo.html')), '<script defer src="sitio/modelo-datos.js"></script>\n  <script defer src="sitio/modelo-interactivo.js"></script>'],
   ['informes.html', 'Vistas Power BI', read(path.join('sitio', 'informes.html'))],
   ['proyecto.html', 'Guía del proyecto', documentHtml('README_PROYECTO_DW_SSIS_POWER_BI.md')],

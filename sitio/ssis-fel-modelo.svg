@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 440" role="img" aria-labelledby="title desc">
+  <title id="title">Modelo de carga de detalle FEL</title>
+  <desc id="desc">Las tablas Dte y DteDetalle alimentan el procedimiento de carga, que genera FACT_FEL_DETALLE. La fact se relaciona con DIM_FECHA mediante SK_FECHA_DTE.</desc>
+  <defs>
+    <marker id="flow-arrow" markerWidth="7" markerHeight="7" refX="5.5" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 Z" fill="#8250df"/></marker>
+    <marker id="relation-arrow" markerWidth="7" markerHeight="7" refX="5.5" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 Z" fill="#0969da"/></marker>
+    <style>
+      .bg{fill:#f6f8fa}.title{font:700 25px system-ui,sans-serif;fill:#1f2328}.subtitle{font:15px system-ui,sans-serif;fill:#57606a}
+      .node{stroke-width:1.7;rx:16;transition:filter .2s,stroke .2s}.node:hover{filter:drop-shadow(0 4px 7px #1f232822)}
+      .source,.process{fill:#fbefff;stroke:#d8b9ff}.fact{fill:#dafbe1;stroke:#4ac26b}.dimension{fill:#fff8c5;stroke:#d4a72c}
+      .name{font:700 16px system-ui,sans-serif;fill:#1f2328;text-anchor:middle}.detail{font:12px system-ui,sans-serif;fill:#57606a;text-anchor:middle}
+      .flow{fill:none;stroke:#8250df;stroke-width:2;stroke-dasharray:6 8;marker-end:url(#flow-arrow);animation:move 2s linear infinite}
+      .relation{fill:none;stroke:#0969da;stroke-width:1.8;stroke-dasharray:4 7;marker-end:url(#relation-arrow);animation:move 2s linear infinite}
+      .label{font:12px system-ui,sans-serif;fill:#0969da;font-weight:700}
+      @keyframes move{to{stroke-dashoffset:-28}}@media(prefers-reduced-motion:reduce){.flow,.relation{animation:none}}
+    </style>
+  </defs>
+  <rect class="bg" width="1040" height="440" rx="20"/>
+  <text class="title" x="40" y="48">Detalle de facturacion FEL</text>
+  <text class="subtitle" x="40" y="76">Carga separada; comparte la dimension de fecha con el DW.</text>
+  <path class="flow" d="M260 205 H340"/>
+  <path class="flow" d="M590 205 H670"/>
+  <path class="relation" d="M810 260 V315"/>
+  <text class="label" x="824" y="296">SK_FECHA_DTE</text>
+  <g><rect class="node source" x="40" y="150" width="220" height="110"/><text class="name" x="150" y="189">FEL.dbo.Dte</text><text class="detail" x="150" y="217">cabecera</text><text class="detail" x="150" y="239">IdDte</text></g>
+  <g><rect class="node process" x="340" y="150" width="250" height="110"/><text class="name" x="465" y="189">Procedimiento FEL</text><text class="detail" x="465" y="217">lee Dte y DteDetalle</text><text class="detail" x="465" y="239">registra resultado ETL</text></g>
+  <g><rect class="node fact" x="670" y="150" width="280" height="110"/><text class="name" x="810" y="189">FACT_FEL_DETALLE</text><text class="detail" x="810" y="217">una fila por IdDetalle</text><text class="detail" x="810" y="239">SK_FECHA_DTE</text></g>
+  <g><rect class="node dimension" x="670" y="315" width="280" height="80"/><text class="name" x="810" y="348">DIM_FECHA</text><text class="detail" x="810" y="374">SK_FECHA</text></g>
+</svg>

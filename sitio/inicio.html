@@ -6,6 +6,8 @@
           <p class="hero-description">Una guía integral del proceso de datos: desde Oracle y FEL hasta el modelo estrella, SSIS y los indicadores en Power BI.</p>
           <div class="hero-actions">
             <a class="button button-primary" href="#arquitectura-visual">Explorar el flujo <span aria-hidden="true">↗</span></a>
+            <a class="button button-secondary" href="etl.html">Cómo se construyó el ETL <span aria-hidden="true">↗</span></a>
+            <a class="button button-secondary" href="ssis.html">Guía práctica de SSIS <span aria-hidden="true">↗</span></a>
             <a class="button button-secondary" href="modelo.html">Modelo estrella <span aria-hidden="true">↗</span></a>
             <a class="button button-secondary" href="informes.html">Vistas Power BI <span aria-hidden="true">↗</span></a>
             <a class="button button-secondary" href="proyecto.html">Ir a la documentación <span aria-hidden="true">↗</span></a>
@@ -28,12 +30,12 @@
         <p>Resumen de lo que está descrito y de la evidencia que falta confirmar.</p>
       </div>
       <div class="diagram-card">
-        <div class="diagram-top"><div><strong>Últimas ejecuciones y actualizaciones</strong><span>Historial consultado el 07/12/2026; el sitio no consulta producción en tiempo real.</span></div><span class="diagram-badge">CORTE 07/12/2026</span></div>
+        <div class="diagram-top"><div><strong>Últimas ejecuciones y actualizaciones</strong><span>Consulta de solo lectura al 08/12/2026 09:26 (UTC-06:00); el sitio no consulta producción en tiempo real.</span></div><span class="diagram-badge">CORTE 08/12/2026</span></div>
         <div class="status-summary">
-          <div class="status-item"><strong>Atenciones</strong><span>Oracle MV → RAW/STG → dimensiones → FACT_ATENCIONES</span><small>Maestro SSISDB exitoso el 07/12 a las 12:00. El historial también registra fallos hasta el 04/12 a las 12:00.</small></div>
-          <div class="status-item"><strong>Facturación FEL</strong><span>Procedimiento instalado; `ETL_03` aparece en los archivos locales</span><small>No se encontró job Agent ni ejecución FEL en SSISDB; la rama no apareció en el maestro desplegado consultado.</small></div>
-          <div class="status-item"><strong>Cubo de seguros</strong><span>Vistas de DW_HOSPITAL → modelo Power BI en modo Import</span><small>ETL de origen exitoso el 07/12 a las 12:00. Actualización publicada del PBIX: pendiente.</small></div>
-          <div class="status-item"><strong>Ventas por atención</strong><span>Réplica ORACLE_DBAMV → consulta SQL → modelo Power BI en modo Import</span><small>Job de réplica exitoso el 07/12 a las 12:12; actualización publicada del PBIX: pendiente.</small></div>
+          <div class="status-item"><strong>Atenciones</strong><span>Oracle MV alimenta RAW/STG, dimensiones y FACT_ATENCIONES</span><small>Maestro SSISDB exitoso el 08/12 a las 07:00. Lote 83: 13,925 válidas, 42 insertadas, 3 actualizadas y 0 rechazadas.</small></div>
+          <div class="status-item"><strong>Facturación FEL</strong><span>Procedimiento con lotes registrados en control ETL</span><small>Dos lotes FACT_OK el 04/12 (1,772,573 válidas cada uno). No aparecen en el maestro desplegado ni en el historial consultado de SSISDB/SQL Agent.</small></div>
+          <div class="status-item"><strong>Cubo de seguros</strong><span>Vistas de DW_HOSPITAL alimentan el modelo Power BI en modo Import</span><small>ETL de origen exitoso el 07/12 a las 12:00. Actualización publicada del PBIX: pendiente.</small></div>
+          <div class="status-item"><strong>Ventas por atención</strong><span>La réplica ORACLE_DBAMV alimenta una consulta SQL y el modelo Power BI en modo Import</span><small>Job de réplica exitoso el 07/12 a las 12:12; actualización publicada del PBIX: pendiente.</small></div>
         </div>
         <div class="status-footer"><a class="button button-primary" href="proyecto.html">Ver glosario, linaje y guía de diagnóstico <span aria-hidden="true">↗</span></a></div>
       </div>
@@ -79,10 +81,10 @@
               <path d="M173 258 H193"/><path d="M341 258 H361"/><path d="M534 258 H509"/><path d="M605 130 V217"/>
             </g>
             <g class="node source"><rect x="30" y="222" width="143" height="72" rx="12"/><text x="44" y="250">FEL</text><text class="sub" x="44" y="272">Dte · DteDetalle</text></g>
-            <g class="node process"><rect x="198" y="222" width="143" height="72" rx="12"/><text x="212" y="250">SSIS · ETL 03</text><text class="sub" x="212" y="272">Sincronización</text></g>
+            <g class="node process"><rect x="198" y="222" width="143" height="72" rx="12"/><text x="212" y="250">Carga SQL FEL</text><text class="sub" x="212" y="272">ETL_03 local</text></g>
             <g class="node data"><rect x="366" y="222" width="143" height="72" rx="12"/><text x="380" y="250">FACT FEL</text><text class="sub" x="380" y="272">Detalle independiente</text></g>
             <g class="node shared"><rect x="534" y="222" width="143" height="72" rx="12"/><text x="548" y="250">DIM_FECHA</text><text class="sub" x="548" y="272">Dimensión compartida</text></g>
-            <text class="note" x="710" y="252">La fact FEL no aparece en los dos</text><text class="note" x="710" y="272">modelos de Power BI revisados.</text>
+            <text class="note" x="710" y="252">Hay cargas FACT_OK en control;</text><text class="note" x="710" y="272">automatización SSIS no confirmada.</text>
 
             <text class="lane-label" x="30" y="363">03 / VENTAS POR ATENCIÓN</text>
             <g class="links" marker-end="url(#arrow)"><path d="M173 422 H193"/><path d="M341 422 H361"/></g>

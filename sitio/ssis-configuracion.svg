@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 760" role="img" aria-labelledby="title desc">
+  <title id="title">Guia visual de la configuracion SSIS</title>
+  <desc id="desc">Tres paneles esquematicos muestran opciones de restricciones de precedencia, una tarea Execute SQL y un administrador de conexiones con servidor y usuario anonimizados.</desc>
+  <defs>
+    <style>
+      .bg{fill:#f6f8fa}.title{font:700 26px system-ui,sans-serif;fill:#1f2328}.subtitle{font:15px system-ui,sans-serif;fill:#57606a}
+      .panel{fill:#fff;stroke:#d0d7de;stroke-width:2;rx:18}.panel-title{font:700 18px system-ui,sans-serif;fill:#1f2328}.section{font:700 12px system-ui,sans-serif;fill:#57606a;letter-spacing:.7px}
+      .label{font:13px system-ui,sans-serif;fill:#57606a}.value{font:13px ui-monospace,monospace;fill:#1f2328}.field{fill:#f6f8fa;stroke:#d8dee4;stroke-width:1;rx:6}
+      .green{fill:#1a7f37}.red{fill:#cf222e}.blue{fill:#0969da}.note{font:12px system-ui,sans-serif;fill:#57606a}
+    </style>
+  </defs>
+  <rect class="bg" width="1600" height="760" rx="20"/>
+  <text class="title" x="42" y="48">Pantallas clave: que revisar en cada editor</text>
+  <text class="subtitle" x="42" y="76">Esquema didactico basado en la configuracion observada; no es una captura literal de Visual Studio.</text>
+
+  <g>
+    <rect class="panel" x="30" y="105" width="490" height="600"/>
+    <text class="panel-title" x="58" y="145">1. Restriccion de precedencia</text>
+    <text class="section" x="58" y="182">OPERACION DE EVALUACION</text>
+    <rect class="field" x="58" y="194" width="430" height="40"/>
+    <text class="value" x="74" y="219">Constraint / Expression / ambas</text>
+    <text class="section" x="58" y="267">VALOR DE LA RESTRICCION</text>
+    <rect class="field" x="58" y="279" width="430" height="40"/>
+    <text class="value" x="74" y="304">Success | Failure | Completion</text>
+    <text class="section" x="58" y="352">EXPRESION (SI APLICA)</text>
+    <rect class="field" x="58" y="364" width="430" height="40"/>
+    <text class="value" x="74" y="389">@[User::Continuar] == TRUE</text>
+    <text class="section" x="58" y="437">VARIAS ENTRADAS A LA TAREA</text>
+    <rect class="field" x="58" y="449" width="430" height="40"/>
+    <text class="value" x="74" y="474">Logical AND / Logical OR</text>
+    <text class="label green" x="58" y="535">Verde: Success</text>
+    <text class="label red" x="235" y="535">Rojo: Failure</text>
+    <text class="label blue" x="380" y="535">Azul: Completion</text>
+    <text class="note" x="58" y="581">El color identifica el resultado de la tarea anterior;</text>
+    <text class="note" x="58" y="602">la expresion es opcional y debe evaluarse como booleana.</text>
+    <text class="note" x="58" y="647">Ejemplo ilustrativo; verifica los valores guardados</text>
+    <text class="note" x="58" y="668">en el editor de la linea del paquete.</text>
+  </g>
+
+  <g>
+    <rect class="panel" x="555" y="105" width="490" height="600"/>
+    <text class="panel-title" x="583" y="145">2. Tarea Ejecutar SQL</text>
+    <text class="section" x="583" y="182">CONFIGURACION OBSERVADA</text>
+    <text class="label" x="583" y="222">ConnectionType</text>
+    <rect class="field" x="735" y="197" width="280" height="38"/>
+    <text class="value" x="751" y="222">OLE DB</text>
+    <text class="label" x="583" y="272">SQLSourceType</text>
+    <rect class="field" x="735" y="247" width="280" height="38"/>
+    <text class="value" x="751" y="272">Direct input</text>
+    <text class="label" x="583" y="322">SQLStatement</text>
+    <rect class="field" x="583" y="337" width="432" height="78"/>
+    <text class="value" x="601" y="368">EXEC stg.usp_Procesar</text>
+    <text class="value" x="601" y="392">AtencionesDesdeRaw;</text>
+    <text class="label" x="583" y="453">ResultSet</text>
+    <rect class="field" x="735" y="428" width="280" height="38"/>
+    <text class="value" x="751" y="453">None</text>
+    <text class="label" x="583" y="503">BypassPrepare</text>
+    <rect class="field" x="735" y="478" width="280" height="38"/>
+    <text class="value" x="751" y="503">True</text>
+    <text class="note" x="583" y="563">El mapeo de parametros solo se configura si el SQL</text>
+    <text class="note" x="583" y="584">recibe valores SSIS; no se infiere en este ejemplo.</text>
+    <text class="note" x="583" y="647">Revisa conexion, SQL, ResultSet y Parameter Mapping</text>
+    <text class="note" x="583" y="668">antes de guardar cambios.</text>
+  </g>
+
+  <g>
+    <rect class="panel" x="1080" y="105" width="490" height="600"/>
+    <text class="panel-title" x="1108" y="145">3. Administrador de conexiones</text>
+    <text class="section" x="1108" y="182">EJEMPLO SQL SERVER (DATOS ANONIMIZADOS)</text>
+    <text class="label" x="1108" y="222">Provider</text>
+    <rect class="field" x="1260" y="197" width="280" height="38"/>
+    <text class="value" x="1276" y="222">Microsoft OLE DB Driver</text>
+    <text class="label" x="1108" y="272">Server</text>
+    <rect class="field" x="1260" y="247" width="280" height="38"/>
+    <text class="value" x="1276" y="272">&lt;servidor&gt;</text>
+    <text class="label" x="1108" y="322">Authentication</text>
+    <rect class="field" x="1260" y="297" width="280" height="38"/>
+    <text class="value" x="1276" y="322">SQL Server Authentication</text>
+    <text class="label" x="1108" y="372">User</text>
+    <rect class="field" x="1260" y="347" width="280" height="38"/>
+    <text class="value" x="1276" y="372">&lt;usuario&gt;</text>
+    <text class="label" x="1108" y="422">Password</text>
+    <rect class="field" x="1260" y="397" width="280" height="38"/>
+    <text class="value" x="1276" y="422">[secreto administrado]</text>
+    <text class="label" x="1108" y="472">Initial catalog</text>
+    <rect class="field" x="1260" y="447" width="280" height="38"/>
+    <text class="value" x="1276" y="472">DW_HOSPITAL_STAGING</text>
+    <rect x="1108" y="523" width="180" height="42" rx="8" fill="#1f883d"/>
+    <text x="1198" y="550" text-anchor="middle" font="700 13px system-ui,sans-serif" fill="#fff">Test Connection</text>
+    <text class="note" x="1108" y="603">Usa parametros/entornos para separar ambientes.</text>
+    <text class="note" x="1108" y="624">No guardes contrasenas en el paquete ni en imagenes.</text>
+    <text class="note" x="1108" y="668">El proveedor debe existir tambien en el host de ejecucion.</text>
+  </g>
+</svg>

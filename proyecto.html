@@ -20,6 +20,8 @@
   <nav class="site-nav" aria-label="Navegación principal">
     <div class="page-width">
       <a href="inicio.html">Inicio</a>
+      <a href="etl.html">Flujo ETL</a>
+      <a href="ssis.html">Guía SSIS</a>
       <a href="modelo.html">Modelo estrella</a>
       <a href="informes.html">Vistas Power BI</a>
       <a href="proyecto.html">Guía del proyecto</a>
@@ -30,7 +32,7 @@
   <main id="inicio">
     <section class="documentation documentation-page page-width" id="documentacion">
   <aside class="sidebar" aria-label="Índice de documentación">
-    <div class="sidebar-top"><span class="sidebar-icon" aria-hidden="true">≡</span><div><strong>Contenido</strong><small>Guía del proyecto</small></div></div>
+    <div class="sidebar-top"><span class="sidebar-icon" aria-hidden="true">≡</span><div><strong>Contenido</strong><small>Documentación técnica</small></div></div>
     <nav aria-label="Índice de secciones">
       <ul>
       <li><a
@@ -42,12 +44,9 @@
       Propósito y alcance</a></li>
       <li><a href="#arquitectura-general"
       id="toc-arquitectura-general">2. Arquitectura general</a></li>
-      <li><a href="#flujo-maestro-ssis-observado"
-      id="toc-flujo-maestro-ssis-observado">3. Flujo maestro SSIS
-      observado</a></li>
-      <li><a href="#inventario-de-archivos-y-función"
-      id="toc-inventario-de-archivos-y-función">4. Inventario de
-      archivos y función</a></li>
+      <li><a href="#flujo-ssis-ejecución-y-paquetes-guardados"
+      id="toc-flujo-ssis-ejecución-y-paquetes-guardados">3. Flujo SSIS:
+      ejecución y paquetes guardados</a></li>
       <li><a href="#extracción-y-staging-de-atenciones"
       id="toc-extracción-y-staging-de-atenciones">5. Extracción y
       staging de atenciones</a></li>
@@ -92,120 +91,139 @@
       y, en atenciones, por paciente, convenio, servicio y hora.</p>
       <p>Esta guía integra las carpetas del proyecto, los procedimientos
       SQL y la captura del flujo maestro disponible entre los archivos
-      de documentación. La <a
+      de documentación. El <a href="etl.html">recorrido
+      histórico y operativo del ETL</a> explica cómo se pasó del
+      prototipo CSV/Power BI a la carga actual con SSIS. La <a
       href="fel.html">documentación específica de
       FEL</a> profundiza en sus reglas, instalación y
       sincronización.</p>
-      <p><strong>Alcance de la evidencia:</strong> la guía describe los
-      scripts SQL, la captura del flujo maestro, los paquetes guardados
-      y los metadatos de los modelos revisados en Power BI Desktop el
-      07/12/2026. No se comprobó la versión desplegada en SSISDB ni la
-      definición instalada en SQL Server, no se ejecutaron cargas y no
-      se verificaron resultados actuales de los KPI.</p>
-      <p>El <a href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2FLEEME.txt">LEEME original</a>
-      describe una entrega anterior que situaba el maestro en una fase
+      <p><strong>Alcance de la evidencia:</strong> el 08/12/2026 a las
+      09:26 (UTC-06:00) se consultaron en modo de solo lectura SQL
+      Server Agent, SSISDB y el control del staging con autenticación de
+      Windows. El maestro y su lote de atenciones registraron una
+      ejecución exitosa ese día; la ventana de 30 días de SSISDB también
+      contiene ejecuciones fallidas. El control ETL confirma dos cargas
+      FEL <code>FACT_OK</code> del 04/12, aunque no se encontró un job o
+      ejecución FEL en SSISDB. No se iniciaron cargas manualmente. Sigue
+      pendiente comparar los paquetes guardados con el
+      artefacto/configuración desplegados, cotejar definiciones SQL
+      instaladas y revisar la actualización publicada y los valores
+      actuales de Power BI.</p>
+      <p>El archivo <code>LEEME.txt</code> de la entrega anterior no
+      está incluido en esta copia; describía el maestro como una fase
       futura. Después se construyó un maestro y sus archivos se
-      encuentran en el proyecto Visual Studio, fuera de
-      <code>DW_HOSPITAL_SQL</code>.</p>
+      encuentran en el proyecto Visual Studio, fuera de este
+      repositorio.</p>
       <h2 id="arquitectura-general">2. Arquitectura general</h2>
-      <pre class="text"><code>Oracle MV / DBAMV
-   | consulta Oracle directa en el paquete actual
-   v
-SSIS ETL_01_ATENCIONES
-   |   DW_HOSPITAL_STAGING: ctl.ETL_CARGAS
-   |-&gt; landing.RAW_ATENCIONES (texto por fila y lote)
-   |-&gt; stg.usp_ProcesarAtencionesDesdeRaw
-   v
-stg.STG_ATENCIONES (tipado, validado, una fila vigente por origen y atención)
-   |
-   +-&gt; DIM_PACIENTE, DIM_CONVENIO, DIM_SERVICIO
-   +-&gt; DIM_FECHA y DIM_HORA
-   +-&gt; FACT_ATENCIONES
-
-FEL.dbo.Dte + FEL.dbo.DteDetalle
-   | SSIS ETL_03_FACT_FEL / procedimiento FEL
-   v
-FACT_FEL_DETALLE ---&gt; DIM_FECHA compartida
-
-DW_HOSPITAL ---&gt; vistas pbi ---&gt; Cubo_Seguros_HospitalUpgrade ---&gt; KPI
-
-Oracle MV ---&gt; réplica ORACLE_DBAMV en SQL Server
-                     |
-                     +-- consulta SQL ---&gt; VentasAtencion_Dinamico ---&gt; KPI</code></pre>
+      <figure>
+      <img src="sitio/arquitectura-general.svg"
+      alt="Diagrama visual de la arquitectura general de datos y reportes" />
+      <figcaption aria-hidden="true">Diagrama visual de la arquitectura
+      general de datos y reportes</figcaption>
+      </figure>
       <p>La primera rama usa <code>DW_HOSPITAL_STAGING</code> para RAW,
-      validación y control. La carga FEL descrita en los SQL lee
+      validación y control. El procedimiento FEL descrito en los SQL lee
       directamente la base <code>FEL</code>, usa la dimensión de fecha
       del DW y registra su ejecución en el mismo control ETL; no pasa
-      por <code>STG_ATENCIONES</code>. El paquete CSV sigue siendo una
-      alternativa en el proyecto, pero el maestro guardado llama al
-      paquete de Oracle. <code>VentasAtencion_Dinamico</code> usa la
-      réplica <code>ORACLE_DBAMV</code> directamente, no las facts del
-      DW: son dos circuitos de análisis relacionados por su origen de
-      negocio, no una misma fuente física.</p>
-      <h2 id="flujo-maestro-ssis-observado">3. Flujo maestro SSIS
-      observado</h2>
-      <p>La <a href="Flujo_Maestro_SSIS.png">captura del flujo
-      maestro</a> muestra la pestaña <code>ETL_00_MAEST...dtsx</code> en
-      el diseñador y estas dependencias visuales:</p>
-      <pre class="text"><code>EJECUTAR_ETL_01_ATENCIONES
-    -&gt; EJECUTAR_DIM_PACIENTE
-    -&gt; EJECUTAR_DIM_CONVENIO
-    -&gt; EJECUTAR_DIM_SERVICIO
-    -&gt; EJECUTAR_DIM_FECHA
-         +-&gt; EJECUTAR_ETL_03_FACT_FEL
-         +-&gt; EJECUTAR_DIM_HORA -&gt; EJECUTAR_ETL_02_FACT_ATENCIONES</code></pre>
-      <p>Se examinó el proyecto
-      <code>ETL_VentasHospitalDWCopiaSecured</code>, que incluye el <a
-      href="visor.html?archivo=..%2F..%2Fsource%2Frepos%2FETL_VentasHospitalDWCopiaSecured%2FETL_00_MAESTRO.dtsx">maestro
-      guardado</a>. Este paquete contiene esas mismas conexiones entre
-      tareas y llama directamente a los cinco procedimientos de
-      dimensión de <code>SP_SQL</code>. Las dos ramas salen de fecha y
-      pueden avanzar en paralelo según el runtime; no se observa una
-      dependencia de FEL respecto de <code>ETL_02</code>. Antes de
-      refrescar un informe que dependa de ambas facts hay que comprobar
-      ambas ramas. No se observa una tarea de actualización Power BI en
-      el maestro.</p>
-      <h3 id="construcción-de-los-datos-en-cada-ejecución">3.1
-      Construcción de los datos en cada ejecución</h3>
-      <p>El flujo se entiende mejor como dos recorridos que comparten
-      las dimensiones de fecha:</p>
-      <ol type="1">
-      <li><strong>Ingesta de atenciones:</strong>
-      <code>ETL_01_ATENCIONES_ORACLE</code> inicia un lote en
-      <code>DW_HOSPITAL_STAGING.ctl.ETL_CARGAS</code>, lee Oracle MV y
-      escribe el resultado en <code>landing.RAW_ATENCIONES</code>. Luego
-      llama al procedimiento que valida y tipa las filas en
-      <code>stg.STG_ATENCIONES</code>; los rechazos y eventos quedan en
-      las tablas de control.</li>
-      <li><strong>Preparación de dimensiones:</strong> el maestro
-      ejecuta paciente, convenio, servicio y fecha. Estas dimensiones
-      reúnen atributos de análisis y convierten las claves del origen a
-      claves del DW. Después ejecuta hora antes de cargar la fact de
-      atenciones.</li>
-      <li><strong>Rama de atenciones:</strong>
-      <code>ETL_02_CARGAR_FACT_ATENCIONES</code> ejecuta
-      <code>usp_CargarFactAtenciones</code>. El procedimiento toma STG,
-      resuelve las claves de las dimensiones y actualiza o inserta filas
-      en <code>FACT_ATENCIONES</code>.</li>
-      <li><strong>Rama FEL:</strong> <code>ETL_03_CARGAR_FACT_FEL</code>
-      ejecuta <code>usp_Cargar_FACT_FEL_DETALLE</code>, que consulta
-      <code>FEL.dbo.Dte</code> y <code>FEL.dbo.DteDetalle</code> y
-      sincroniza <code>FACT_FEL_DETALLE</code>. Esta rama no pasa por
-      <code>RAW_ATENCIONES</code> ni <code>STG_ATENCIONES</code>; solo
-      comparte <code>DIM_FECHA</code>. La preparación de la tabla con
-      <code>usp_Crear_FACT_FEL_DETALLE</code> es un paso aparte; no se
-      observa dentro del paquete maestro.</li>
-      <li><strong>Consumo:</strong> Power BI consulta la base limpia y
-      aplica las medidas DAX. El maestro guardado no muestra una tarea
-      de actualización de Power BI; validar las dos cargas y la
-      actualización del modelo por separado.</li>
-      </ol>
-      <p>El inventario observado en el explorador SQL Server muestra los
-      objetos de <code>DW_HOSPITAL</code> y
-      <code>DW_HOSPITAL_STAGING</code> descritos abajo. La lista de
-      objetos no demuestra que una carga haya corrido ni que las
-      definiciones estén actualizadas respecto de los scripts
-      locales.</p>
+      por <code>STG_ATENCIONES</code>. El paquete <code>ETL_03</code>
+      está en los archivos locales, pero no apareció en la ejecución del
+      maestro desplegado ni en el historial FEL de SSISDB consultado el
+      08/12/2026. El control sí registra dos lotes FEL
+      <code>FACT_OK</code> del 04/12; el mecanismo que los invocó no
+      está identificado. El paquete CSV sigue siendo una alternativa en
+      el proyecto, pero el maestro guardado llama al paquete de Oracle.
+      <code>VentasAtencion_Dinamico</code> usa la réplica
+      <code>ORACLE_DBAMV</code> directamente, no las facts del DW: son
+      dos circuitos de análisis relacionados por su origen de negocio,
+      no una misma fuente física.</p>
+      <h2 id="flujo-ssis-ejecución-y-paquetes-guardados">3. Flujo SSIS:
+      ejecución y paquetes guardados</h2>
+      <h3 id="maestro-desplegado-y-ejecuciones-observadas">3.1 Maestro
+      desplegado y ejecuciones observadas</h3>
+      <p>El historial de SQL Server Agent y SSISDB se consultó en modo
+      de solo lectura el 08/12/2026. El job
+      <code>JOB_ETL_VENTAS_HOSPITAL</code> invoca el paquete
+      <code>ETL_00_MAESTRO.dtsx</code>, publicado en la carpeta
+      <code>Finanzas</code>, proyecto
+      <code>ETL_VentasHospitalDW</code>.</p>
+      <p>La ejecución más reciente consultada fue la 165: comenzó el
+      08/12/2026 a las 07:00 (hora de Guatemala) y terminó
+      aproximadamente 23 segundos después con estado
+      <strong>Correcto</strong> en SSISDB. Sus 14 registros de
+      estadísticas de ejecutables tuvieron resultado exitoso. En la
+      ventana de 30 días consultada hasta las 09:26 del 08/12, el
+      historial del paquete maestro contiene 22 ejecuciones exitosas y
+      49 fallidas; la última ejecución terminó bien, pero ese historial
+      no fue completamente exitoso.</p>
+      <p>La ejecución del maestro del 08/12 inició en SQL Server Agent
+      con <code>JOB_ETL_VENTAS_HOSPITAL</code>, invocó
+      <code>ETL_00_MAESTRO.dtsx</code> y procesó el paquete de Oracle,
+      el staging, las dimensiones y <code>FACT_ATENCIONES</code>.</p>
+      <figure>
+      <img src="sitio/ssis-maestro.svg"
+      alt="Detalle visual de las dependencias entre tareas del maestro SSIS" />
+      <figcaption aria-hidden="true">Detalle visual de las dependencias
+      entre tareas del maestro SSIS</figcaption>
+      </figure>
+      <p>En las estadísticas de esa ejecución no aparece
+      <code>ETL_03_CARGAR_FACT_FEL</code> ni ningún ejecutable FEL. Sin
+      embargo, el control <code>ctl.ETL_CARGAS</code> registra dos lotes
+      <code>ETL_FACT_FEL</code> con estado <code>FACT_OK</code> el
+      04/12: ambos reportan 1,772,573 filas leídas y válidas; el primero
+      registra esa misma cantidad insertada y el segundo cero
+      inserciones y actualizaciones. No se encontró job de SQL Server
+      Agent con pasos FEL ni ejecución FEL en SSISDB. La evidencia
+      confirma que el procedimiento dejó ejecuciones satisfactorias en
+      control, pero no determina si se invocó manualmente o desde otro
+      mecanismo; no demuestra que <code>ETL_03</code> esté automatizado
+      en el maestro desplegado.</p>
+      <p>Hay otro flujo separado para actualizar la réplica Oracle:</p>
+      <table>
+      <colgroup>
+      <col style="width: 33%" />
+      <col style="width: 33%" />
+      <col style="width: 33%" />
+      </colgroup>
+      <thead>
+      <tr>
+      <th>Job / paquete</th>
+      <th>Última ejecución observada</th>
+      <th>Historial consultado</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr>
+      <td><code>JOB_ETL_OracleDBAMV</code> invoca el proyecto
+      <code>ETL_OracleDBAMV</code> y el paquete
+      <code>ETL_CARGAR_ORACLE_DBAMV.dtsx</code></td>
+      <td>07/12/2026 12:12–12:25, <strong>Correcto</strong>. Los 94
+      ejecutables de esa ejecución registraron resultado exitoso.</td>
+      <td>5 ejecuciones entre el 01/12 y el 07/12; las cinco aparecen
+      exitosas.</td>
+      </tr>
+      </tbody>
+      </table>
+      <p>Este job actualiza la réplica <code>ORACLE_DBAMV</code>; es
+      distinto del maestro que carga <code>FACT_ATENCIONES</code>. Un
+      estado exitoso del job tampoco confirma que el modelo de Power BI
+      haya terminado su propia actualización.</p>
+      <h3 id="paquetes-guardados-localmente">3.2 Paquetes guardados
+      localmente</h3>
+      <p>La captura del diseñador y los archivos locales describen la
+      copia <code>ETL_VentasHospitalDWCopiaSecured</code>. Su maestro
+      guardado muestra las mismas dependencias entre dimensiones y
+      hechos que resume el diagrama del maestro.</p>
+      <figure>
+      <img src="sitio/ssis-maestro.svg"
+      alt="Flujo guardado localmente en el maestro SSIS" />
+      <figcaption aria-hidden="true">Flujo guardado localmente en el
+      maestro SSIS</figcaption>
+      </figure>
+      <p>Esta copia local incluye el paquete FEL; el proyecto que
+      aparece en el historial de SSISDB se llama
+      <code>ETL_VentasHospitalDW</code>. Como los nombres difieren, no
+      se deben tratar como la misma versión sin comparar paquetes,
+      parámetros y configuraciones.</p>
       <table>
       <colgroup>
       <col style="width: 50%" />
@@ -213,52 +231,58 @@ Oracle MV ---&gt; réplica ORACLE_DBAMV en SQL Server
       </colgroup>
       <thead>
       <tr>
-      <th>Paquete guardado</th>
-      <th>Tareas y comportamiento observado</th>
+      <th>Paquete de la copia local</th>
+      <th>Tareas y comportamiento descritos en el archivo guardado</th>
       </tr>
       </thead>
       <tbody>
       <tr>
-      <td><a
-      href="visor.html?archivo=..%2F..%2Fsource%2Frepos%2FETL_VentasHospitalDWCopiaSecured%2FETL_01_ATENCIONES_ORACLE.dtsx">ETL_01_ATENCIONES_ORACLE</a></td>
+      <td><code>ETL_01_ATENCIONES_ORACLE</code></td>
       <td>Inicia lote <code>ETL_ATENCIONES_ORACLE</code>, obtiene
-      <code>ID_CARGA</code>; el flujo tiene origen ADO.NET de Oracle,
-      componente de script y destino
-      <code>landing.RAW_ATENCIONES</code>. Al terminar el flujo llama
-      <code>stg.usp_ProcesarAtencionesDesdeRaw</code>; ante fallo del
-      flujo tiene una tarea para marcar <code>ERROR</code>.</td>
+      <code>ID_CARGA</code>; extrae Oracle, escribe
+      <code>landing.RAW_ATENCIONES</code> y llama a
+      <code>stg.usp_ProcesarAtencionesDesdeRaw</code>.</td>
       </tr>
       <tr>
-      <td><a
-      href="visor.html?archivo=..%2F..%2Fsource%2Frepos%2FETL_VentasHospitalDWCopiaSecured%2FETL_01_ATENCIONES_CSV.dtsx">ETL_01_ATENCIONES_CSV</a></td>
-      <td>Alternativa CSV: registra lote, carga landing, marca
-      <code>RAW_OK</code> y procesa STG; incluye tareas de error para
-      las etapas indicadas en el paquete. No es el hijo que referencia
-      este maestro guardado.</td>
+      <td><code>ETL_01_ATENCIONES_CSV</code></td>
+      <td>Alternativa CSV que registra lote, carga landing, marca
+      <code>RAW_OK</code> y procesa STG. No figura como hijo del maestro
+      guardado ni en la ejecución SSISDB del 08/12.</td>
       </tr>
       <tr>
-      <td><a
-      href="visor.html?archivo=..%2F..%2Fsource%2Frepos%2FETL_VentasHospitalDWCopiaSecured%2FETL_02_CARGAR_FACT_ATENCIONES.dtsx">ETL_02_CARGAR_FACT_ATENCIONES</a></td>
-      <td>Ejecuta <code>dbo.usp_CargarFactAtenciones</code> con
-      resultado de una fila; mapea estado y conteos de insertadas,
-      actualizadas y procesadas a variables SSIS.</td>
+      <td><code>ETL_02_CARGAR_FACT_ATENCIONES</code></td>
+      <td>Ejecuta <code>dbo.usp_CargarFactAtenciones</code> y mapea
+      estado y conteos a variables SSIS. El paquete homónimo también
+      figura como ejecutado correctamente en el maestro desplegado.</td>
       </tr>
       <tr>
-      <td><a
-      href="visor.html?archivo=..%2F..%2Fsource%2Frepos%2FETL_VentasHospitalDWCopiaSecured%2FETL_03_CARGAR_FACT_FEL.dtsx">ETL_03_CARGAR_FACT_FEL</a></td>
-      <td>Ejecuta <code>dbo.usp_Cargar_FACT_FEL_DETALLE</code> sin
-      parámetros ni mapeo de resultados visible. El procedimiento
-      gestiona el control FEL.</td>
+      <td><code>ETL_03_CARGAR_FACT_FEL</code></td>
+      <td>Ejecuta <code>dbo.usp_Cargar_FACT_FEL_DETALLE</code>. Se
+      documenta como parte de la copia local; el archivo
+      <code>.dtsx</code> no está incluido en este repositorio y no
+      apareció entre los ejecutables del maestro en SSISDB
+      consultado.</td>
       </tr>
       </tbody>
       </table>
-      <p>La captura del diseñador y los paquetes guardados describen
-      archivos del proyecto; por sí solos no acreditan qué versión está
-      desplegada ni el resultado de una ejecución. El despliegue y el
-      historial en SSISDB están pendientes de contraste con el entorno
-      correspondiente.</p>
-      <h2 id="inventario-de-archivos-y-función">4. Inventario de
-      archivos y función</h2>
+      <h3 id="cómo-se-construyen-los-datos">3.3 Cómo se construyen los
+      datos</h3>
+      <p>En el maestro desplegado, primero se extraen las atenciones
+      desde Oracle y se registran en RAW. El procedimiento de staging
+      las tipa y valida en STG; luego se ejecutan las cinco dimensiones
+      de análisis y finalmente la carga de <code>FACT_ATENCIONES</code>
+      resuelve sus claves dimensionales e inserta o actualiza los
+      hechos. En la ejecución del 08/12, los pasos registrados de este
+      recorrido terminaron correctamente.</p>
+      <p>FEL tiene una definición de tabla y un procedimiento de
+      sincronización instalados, y el control registra dos resultados
+      <code>FACT_OK</code>; aun así, su paquete aparece solo en la copia
+      local revisada y no figura en las estadísticas del maestro
+      desplegado. No se debe documentar como rama automatizada del
+      maestro hasta confirmar el mecanismo que produjo esos registros.
+      El maestro no muestra una tarea para actualizar Power BI; revisar
+      esa actualización por separado. ## 4. Inventario de archivos y
+      función</p>
       <table>
       <colgroup>
       <col style="width: 50%" />
@@ -274,25 +298,24 @@ Oracle MV ---&gt; réplica ORACLE_DBAMV en SQL Server
       <tr>
       <td><code>01_STAGING</code></td>
       <td><a
-      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2F01_STAGING%2FDW_HOSPITAL_STAGING_SQLServer2019.sql">Script
-      de staging</a>: esquemas, tablas, índices, procedimiento de
+      href="visor.html?archivo=01_STAGING%2FDW_HOSPITAL_STAGING_SQLServer2019.sql">Script de
+      staging</a>: esquemas, tablas, índices, procedimiento de
       validación, vistas y ejemplo de lote.</td>
       </tr>
       <tr>
       <td><code>02_DW</code></td>
-      <td><a
-      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2F02_DW%2F01_DW_HOSPITAL_ESTRUCTURA.sql">Estructura</a>
+      <td><a href="visor.html?archivo=02_DW%2F01_DW_HOSPITAL_ESTRUCTURA.sql">Estructura</a>
       de cinco dimensiones y <code>FACT_ATENCIONES</code>; <a
-      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2F02_DW%2F02_DW_HOSPITAL_CARGAR_DIMENSIONES_DESDE_STG.sql">carga
+      href="visor.html?archivo=02_DW%2F02_DW_HOSPITAL_CARGAR_DIMENSIONES_DESDE_STG.sql">carga
       incremental conjunta</a> de dimensiones desde staging.</td>
       </tr>
       <tr>
       <td><code>03_OPERACION</code></td>
       <td><a
-      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2F03_OPERACION%2F01_EJECUTAR_CARGA_FACT_ATENCIONES.sql">Invocación
+      href="visor.html?archivo=03_OPERACION%2F01_EJECUTAR_CARGA_FACT_ATENCIONES.sql">Invocación
       de la fact</a> y <a
-      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2F03_OPERACION%2F02_VALIDAR_ESTADO_DW.sql">validación
-      del DW</a>.</td>
+      href="visor.html?archivo=03_OPERACION%2F02_VALIDAR_ESTADO_DW.sql">validación del
+      DW</a>.</td>
       </tr>
       <tr>
       <td><code>SP_SQL</code></td>
@@ -321,33 +344,32 @@ Oracle MV ---&gt; réplica ORACLE_DBAMV en SQL Server
       <tr>
       <td>Raíz</td>
       <td>Scripts individuales de <a
-      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2FDIM_PACIENTE.sql">paciente</a>, <a
-      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2FDIM_CONVENIO.sql">convenio</a>, <a
-      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2FDIM_SERVICIO.sql">servicio</a>, <a
-      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2FDIM_FECHA.sql">fecha</a>, <a
-      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2FDIM_HORA.sql">hora</a> y <a
-      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2FFACT_ATENCIONES.sql">FACT_ATENCIONES</a>.
-      Son alternativas individuales de creación/carga o estructura, no
+      href="visor.html?archivo=DIM_PACIENTE.sql">paciente</a>, <a
+      href="visor.html?archivo=DIM_CONVENIO.sql">convenio</a>, <a
+      href="visor.html?archivo=DIM_SERVICIO.sql">servicio</a>, <a
+      href="visor.html?archivo=DIM_FECHA.sql">fecha</a>, <a href="visor.html?archivo=DIM_HORA.sql">hora</a> y
+      <a href="visor.html?archivo=FACT_ATENCIONES.sql">FACT_ATENCIONES</a>. Son
+      alternativas individuales de creación/carga o estructura, no
       necesariamente una secuencia adicional que deba ejecutarse
       completa.</td>
       </tr>
       </tbody>
       </table>
       <p>El <a
-      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2FDW_HOSPITAL_STAGING_SQLServer2019%2520%25281%2529.sql">staging
+      href="visor.html?archivo=DW_HOSPITAL_STAGING_SQLServer2019%2520%25281%2529.sql">staging
       completo de la raíz</a> coincide por hash con el de
       <code>01_STAGING</code>. El <a
-      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2FDW_HOSPITAL_STAGING_SQLServer2019.sql">otro
-      archivo de staging de la raíz</a> es distinto y termina durante la
-      definición de objetos de control; no sustituye al script completo.
-      No se debe ejecutar cada copia o alternativa a ciegas: primero
-      comparar con los objetos y definiciones instaladas.</p>
+      href="visor.html?archivo=DW_HOSPITAL_STAGING_SQLServer2019.sql">otro archivo de
+      staging de la raíz</a> es distinto y termina durante la definición
+      de objetos de control; no sustituye al script completo. No se debe
+      ejecutar cada copia o alternativa a ciegas: primero comparar con
+      los objetos y definiciones instaladas.</p>
       <h2 id="extracción-y-staging-de-atenciones">5. Extracción y
       staging de atenciones</h2>
       <h3 id="oracle-y-archivo-de-entrada">5.1 Oracle y archivo de
       entrada</h3>
       <p>La <a
-      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2FSP_SQL%2FSELECT%2520S1.CD_ATENDIMENTO%2C%2520S1.sql">consulta
+      href="visor.html?archivo=SP_SQL%2FSELECT%2520S1.CD_ATENDIMENTO%2C%2520S1.sql">consulta
       Oracle</a> consulta tablas y vistas <code>DBAMV</code>, incluyendo
       <code>ATENDIME</code>, <code>PACIENTE</code>,
       <code>CONVENIO</code>, <code>ORI_ATE</code>,
@@ -497,10 +519,9 @@ Oracle MV ---&gt; réplica ORACLE_DBAMV en SQL Server
       insertadas.</p>
       <h2 id="modelo-estrella-de-dw_hospital">6. Modelo estrella de
       DW_HOSPITAL</h2>
-      <p>El <a
-      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2F02_DW%2F01_DW_HOSPITAL_ESTRUCTURA.sql">script
-      de estructura</a> crea objetos ausentes, índices únicos y seis FK
-      de atenciones; no reconstruye una tabla ya existente. Sus
+      <p>El <a href="visor.html?archivo=02_DW%2F01_DW_HOSPITAL_ESTRUCTURA.sql">script de
+      estructura</a> crea objetos ausentes, índices únicos y seis FK de
+      atenciones; no reconstruye una tabla ya existente. Sus
       definiciones fueron reconstruidas para la entrega descrita en el
       LEEME y deben contrastarse con el entorno real.</p>
       <table>
@@ -669,14 +690,14 @@ Oracle MV ---&gt; réplica ORACLE_DBAMV en SQL Server
       <tbody>
       <tr>
       <td><a
-      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2FSP_SQL%2Fdbo.usp_CargarDimPaciente.SQL">usp_CargarDimPaciente</a></td>
+      href="visor.html?archivo=SP_SQL%2Fdbo.usp_CargarDimPaciente.SQL">usp_CargarDimPaciente</a></td>
       <td>Desde <code>ORACLE_MV</code>, inserta códigos ausentes con
       nombre no vacío; para varios nombres usa <code>MAX</code> del
       nombre recortado. No actualiza pacientes existentes.</td>
       </tr>
       <tr>
       <td><a
-      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2FSP_SQL%2Fdbo.usp_CargarDimConvenio.SQL">usp_CargarDimConvenio</a></td>
+      href="visor.html?archivo=SP_SQL%2Fdbo.usp_CargarDimConvenio.SQL">usp_CargarDimConvenio</a></td>
       <td>Rechaza nombres distintos por código tras recortar extremos;
       actualiza e inserta preservando SK. Código 3 es particular, los
       demás seguro; BUPA/PAN-AMERICAN se clasifican
@@ -684,7 +705,7 @@ Oracle MV ---&gt; réplica ORACLE_DBAMV en SQL Server
       </tr>
       <tr>
       <td><a
-      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2FSP_SQL%2Fdbo.usp_CargarDimServicio.SQL">usp_CargarDimServicio</a></td>
+      href="visor.html?archivo=SP_SQL%2Fdbo.usp_CargarDimServicio.SQL">usp_CargarDimServicio</a></td>
       <td>Rechaza descripciones distintas por código y coincidencias con
       varias sedes; clasifica tipo, sede, internamiento y categoría;
       actualiza e inserta conservando SK. Hospital de día no requiere
@@ -692,7 +713,7 @@ Oracle MV ---&gt; réplica ORACLE_DBAMV en SQL Server
       </tr>
       <tr>
       <td><a
-      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2FSP_SQL%2Fdbo.usp_CargarDimFecha.SQL">usp_CargarDimFecha</a></td>
+      href="visor.html?archivo=SP_SQL%2Fdbo.usp_CargarDimFecha.SQL">usp_CargarDimFecha</a></td>
       <td>Inserta fechas faltantes del año actual y siguiente con
       feriado 0. El archivo define el mismo procedimiento dos veces; al
       ejecutarlo completo queda la segunda definición, que determina el
@@ -700,26 +721,23 @@ Oracle MV ---&gt; réplica ORACLE_DBAMV en SQL Server
       </tr>
       <tr>
       <td><a
-      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2FSP_SQL%2Fdbo.usp_CargarDimHora.SQL">usp_CargarDimHora</a></td>
+      href="visor.html?archivo=SP_SQL%2Fdbo.usp_CargarDimHora.SQL">usp_CargarDimHora</a></td>
       <td>Inserta horas faltantes 0–23 con cuatro franjas y
       <code>ES_HORA_PICO = 0</code>.</td>
       </tr>
       <tr>
-      <td><a
-      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2FSP_SQL%2FupdateConvenio.sql">updateConvenio</a></td>
+      <td><a href="visor.html?archivo=SP_SQL%2FupdateConvenio.sql">updateConvenio</a></td>
       <td>Actualiza la clasificación y activa <strong>todas</strong> las
       filas de convenio en una transacción. No es solo lectura.</td>
       </tr>
       <tr>
-      <td><a
-      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2FSP_SQL%2FupdateServicio.sql">updateServicio</a></td>
+      <td><a href="visor.html?archivo=SP_SQL%2FupdateServicio.sql">updateServicio</a></td>
       <td>Actualiza tipo, sede, internamiento, categoría y activo de
       <strong>todas</strong> las filas de servicio. Sus reglas no son
       idénticas a las del procedimiento de servicio.</td>
       </tr>
       <tr>
-      <td><a
-      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2FSP_SQL%2FSELECT%2520S1.CD_ATENDIMENTO%2C%2520S1.sql">Consulta
+      <td><a href="visor.html?archivo=SP_SQL%2FSELECT%2520S1.CD_ATENDIMENTO%2C%2520S1.sql">Consulta
       Oracle</a></td>
       <td>Consulta de extracción descrita en la sección 5; es SQL
       Oracle, no un procedimiento de SQL Server.</td>
@@ -729,7 +747,7 @@ Oracle MV ---&gt; réplica ORACLE_DBAMV en SQL Server
       <p>Otras opciones tienen diferencias relevantes:</p>
       <ul>
       <li>La <a
-      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2F02_DW%2F02_DW_HOSPITAL_CARGAR_DIMENSIONES_DESDE_STG.sql">carga
+      href="visor.html?archivo=02_DW%2F02_DW_HOSPITAL_CARGAR_DIMENSIONES_DESDE_STG.sql">carga
       conjunta de 02_DW</a> solo inserta dimensiones faltantes y no
       actualiza existentes. Selecciona el paciente de actualización más
       reciente, no el <code>MAX</code> del procedimiento individual; usa
@@ -741,8 +759,8 @@ Oracle MV ---&gt; réplica ORACLE_DBAMV en SQL Server
       cargan o verifican datos. Por ejemplo, convenio y servicio
       insertan clasificaciones pendientes; el de fecha cubre 2026 y el
       de hora asigna pico 0. El script de <a
-      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2FFACT_ATENCIONES.sql">fact de raíz</a>
-      solo define la tabla si no existe.</li>
+      href="visor.html?archivo=FACT_ATENCIONES.sql">fact de raíz</a> solo define la tabla
+      si no existe.</li>
       <li>El <a
       href="visor.html?archivo=DW_HOSPITAL_DDL%2F05_Ajustar_Procedimiento_Cargar_DIM_CONVENIO.sql">ajuste
       FEL de convenio</a> redefine el mismo
@@ -762,11 +780,11 @@ Oracle MV ---&gt; réplica ORACLE_DBAMV en SQL Server
       <h2 id="carga-de-hechos-y-operación">8. Carga de hechos y
       operación</h2>
       <p><strong>Atenciones:</strong> <a
-      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2F03_OPERACION%2F01_EJECUTAR_CARGA_FACT_ATENCIONES.sql">03_OPERACION/01</a>
+      href="visor.html?archivo=03_OPERACION%2F01_EJECUTAR_CARGA_FACT_ATENCIONES.sql">03_OPERACION/01</a>
       comprueba que exista <code>dbo.usp_CargarFactAtenciones</code> en
       <code>DW_HOSPITAL</code> y lo ejecuta; no lo define. La definición
       aportada está en <a
-      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2FSP_SQL%2F%25E2%2580%258Bdbo.usp_CargarFactAtenciones.sql">usp_CargarFactAtenciones</a>.
+      href="visor.html?archivo=SP_SQL%2F%25E2%2580%258Bdbo.usp_CargarFactAtenciones.sql">usp_CargarFactAtenciones</a>.
       El nombre físico comienza con un carácter invisible; tenerlo en
       cuenta al buscarlo. El archivo usa <code>CREATE PROCEDURE</code>,
       no <code>CREATE OR ALTER</code>: ejecutarlo si ya existe el
@@ -808,7 +826,7 @@ Oracle MV ---&gt; réplica ORACLE_DBAMV en SQL Server
       <code>ETL_03</code> invoca ese nombre; aún debe compararse la
       versión realmente instalada y desplegada.</p>
       <p><strong>Validación:</strong> <a
-      href="visor.html?archivo=..%2FDW_HOSPITAL_SQL%2F03_OPERACION%2F02_VALIDAR_ESTADO_DW.sql">03_OPERACION/02</a>
+      href="visor.html?archivo=03_OPERACION%2F02_VALIDAR_ESTADO_DW.sql">03_OPERACION/02</a>
       cuenta las cinco dimensiones y <code>FACT_ATENCIONES</code> y
       muestra si sus FK están deshabilitadas o no verificadas. No
       incluye <code>FACT_FEL_DETALLE</code>, ni valida conteos contra
@@ -816,9 +834,9 @@ Oracle MV ---&gt; réplica ORACLE_DBAMV en SQL Server
       <h2 id="power-bi-y-uso-para-kpi">9. Power BI y uso para KPI</h2>
       <h3 id="cubo-de-seguros-hospitalario">9.1 Cubo de seguros
       hospitalario</h3>
-      <p>El <a
-      href="../Cubo/Cubo_Seguros_HospitalUpgrade.pbix">Cubo_Seguros_HospitalUpgrade.pbix</a>
-      está abierto en Desktop. El modelo observado importa
+      <p>El archivo <code>Cubo_Seguros_HospitalUpgrade.pbix</code>, que
+      no está incluido en este repositorio, se observó abierto en
+      Desktop. El modelo observado importa
       <code>pbi.vw_FACT_ATENCIONES</code> y las cinco vistas
       <code>pbi.vw_DIM_*</code> desde <code>DW_HOSPITAL</code>. Sus seis
       relaciones de negocio son de muchos a uno y filtro unidireccional:
@@ -883,27 +901,25 @@ Oracle MV ---&gt; réplica ORACLE_DBAMV en SQL Server
       mismo PBIX y cuáles son las otras medidas.</p>
       <p>El PBIX guardado contiene siete páginas: Resumen Ejecutivo,
       Gerencia Financiera, Seguros y Convenios, Operaciones, Cartera y
-      Saldos, Calidad de Datos y Aseguradoras y Laboratorios. La <a
-      href="visor.html?archivo=..%2FCubo%2FDocumentacion_Proceso_Cubo_Hospitalario.md">documentación
-      previa del cubo</a> registra su migración, conciliaciones y
-      decisiones históricas; los conteos de ese documento son una
-      fotografía del 18/11/2026, no resultados actuales.</p>
+      Saldos, Calidad de Datos y Aseguradoras y Laboratorios. La La
+      documentación previa del cubo, que no está incluida en este
+      repositorio, registra su migración, conciliaciones y decisiones
+      históricas; los conteos de ese documento son una fotografía del
+      18/11/2026, no resultados actuales.</p>
       <h3 id="ventas-por-atención-dinámico">9.2 Ventas por atención
       dinámico</h3>
-      <p>El <a
-      href="../Estadisticas%20por%20ventas%20de%20atencion/VentasAtencion_Dinamico.pbix">PBIX
-      de ventas</a> y el <a
-      href="visor.html?archivo=..%2FEstadisticas%2520por%2520ventas%2520de%2520atencion%2FVentasAtencion_Dinamico.pbip">proyecto
-      PBIP</a> están fuera de este repositorio. El modelo abierto
-      importa <code>Estadisticas_atenciones</code> mediante una consulta
-      SQL sobre la base <code>ORACLE_DBAMV</code>, no desde
+      <p>Los archivos <code>VentasAtencion_Dinamico.pbix</code> y
+      <code>VentasAtencion_Dinamico.pbip</code> están fuera de este
+      repositorio. El modelo abierto importa
+      <code>Estadisticas_atenciones</code> mediante una consulta SQL
+      sobre la base <code>ORACLE_DBAMV</code>, no desde
       <code>DW_HOSPITAL</code> ni <code>FACT_FEL_DETALLE</code>. La
       consulta contiene facturas y notas de crédito/débito desde
       01/01/2026 hasta el día actual, excluye ciertos estados/series y
-      filtra al final atenciones nulas o cero. La <a
-      href="visor.html?archivo=..%2FEstadisticas%2520por%2520ventas%2520de%2520atencion%2FVentasAtencion_Dinamico.sql">consulta
-      guardada</a> documenta esas reglas. No asumir el mismo grano,
-      filtros, fuente o totales que el cubo o la fact FEL.</p>
+      filtra al final atenciones nulas o cero. La consulta guardada
+      <code>VentasAtencion_Dinamico.sql</code> también está fuera de
+      este repositorio y documenta esas reglas. No asumir el mismo
+      grano, filtros, fuente o totales que el cubo o la fact FEL.</p>
       <p>La tabla calculada <code>DimFecha</code> cubre años completos
       según el mínimo y máximo de emisión importados y se relaciona
       activamente con <code>FECHA_EMISION</code>. <code>Medidas</code>
@@ -1177,32 +1193,41 @@ Oracle MV ---&gt; réplica ORACLE_DBAMV en SQL Server
       <tbody>
       <tr>
       <td>Cubo de seguros</td>
-      <td>Oracle MV → SSIS → RAW/STG → dimensiones y
-      <code>FACT_ATENCIONES</code> → vistas <code>pbi.vw_*</code> →
-      modelo del cubo.</td>
+      <td>Oracle MV es la fuente; SSIS (<code>ETL_00_MAESTRO</code>)
+      procesa RAW/STG y carga dimensiones y
+      <code>FACT_ATENCIONES</code>. Las vistas <code>pbi.vw_*</code>
+      alimentan el modelo del cubo.</td>
       <td>Power BI en modo Import; frecuencia por confirmar.</td>
-      <td>Pendiente de evidencia del historial de actualización
-      publicado.</td>
+      <td>SSISDB: maestro exitoso el 08/12/2026 07:00; actualización
+      publicada del PBIX no verificada.</td>
       <td>Contacto nominal y aprobador de KPI pendientes.</td>
       </tr>
       <tr>
       <td>Ventas por atención dinámico</td>
-      <td>Oracle MV → réplica <code>ORACLE_DBAMV</code> → consulta SQL
-      <code>Estadisticas_atenciones</code> → modelo del informe.</td>
-      <td>Power BI en modo Import; frecuencia de réplica y actualización
-      por confirmar.</td>
-      <td>Pendiente de evidencia del historial de actualización
-      publicado y de la réplica.</td>
+      <td>Oracle MV se copia mediante el job
+      <code>JOB_ETL_OracleDBAMV</code> a la réplica
+      <code>ORACLE_DBAMV</code>; la consulta SQL
+      <code>Estadisticas_atenciones</code> alimenta el modelo del
+      informe.</td>
+      <td>El ETL de la réplica corre por SQL Agent; frecuencia de
+      actualización de Power BI por confirmar.</td>
+      <td>ETL de réplica exitoso el 07/12/2026 12:12; actualización
+      publicada del PBIX pendiente.</td>
       <td>Contacto nominal pendiente.</td>
       </tr>
       <tr>
       <td>Hecho FEL</td>
-      <td><code>FEL.dbo.Dte</code> + <code>FEL.dbo.DteDetalle</code> →
-      SSIS/procedimiento FEL → <code>FACT_FEL_DETALLE</code> →
+      <td><code>FEL.dbo.Dte</code> y <code>DteDetalle</code> son
+      procesadas por el procedimiento instalado para generar
+      <code>FACT_FEL_DETALLE</code>, que comparte
       <code>DIM_FECHA</code>.</td>
-      <td>El paquete guardado invoca la carga; programación productiva
+      <td><code>ETL_03</code> aparece en los archivos locales, pero no
+      en el maestro ejecutado ni en el historial de paquetes FEL
+      consultado.</td>
+      <td>Dos cargas <code>FACT_OK</code> en control el 04/12/2026,
+      ambas con 1,772,573 filas válidas y 0 eliminaciones reportadas. No
+      se halló job Agent ni ejecución SSISDB FEL; método de invocación
       por confirmar.</td>
-      <td>Pendiente de evidencia en SSISDB y control ETL.</td>
       <td>DBA/operador y responsable de negocio pendientes de
       identificar.</td>
       </tr>
@@ -1374,8 +1399,9 @@ Oracle MV ---&gt; réplica ORACLE_DBAMV en SQL Server
       </ol>
       <h3 id="seguimiento-operativo-y-guía-de-diagnóstico">10.1
       Seguimiento operativo y guía de diagnóstico</h3>
-      <p>No hay evidencia incorporada de ejecuciones productivas, por lo
-      que el estado actual se registra como pendiente:</p>
+      <p>El siguiente estado corresponde a consultas de solo lectura
+      realizadas el 08/12/2026 a las 09:26 (UTC-06:00); no es un monitor
+      en tiempo real:</p>
       <table>
       <colgroup>
       <col style="width: 33%" />
@@ -1392,28 +1418,45 @@ Oracle MV ---&gt; réplica ORACLE_DBAMV en SQL Server
       <tbody>
       <tr>
       <td>Atenciones: ETL_01, dimensiones y ETL_02</td>
-      <td>Historial de ambas tareas/ramas en SSISDB; lote, errores y
-      conteos en <code>ctl.ETL_CARGAS</code> y
-      <code>ctl.ETL_ERRORES</code>.</td>
-      <td>Última ejecución y resultado pendientes de confirmar.</td>
+      <td><code>SSISDB.catalog.executions</code> y estadísticas de
+      ejecutables; validar lote/conteos en <code>ctl.ETL_CARGAS</code> y
+      errores en <code>ctl.ETL_ERRORES</code>.</td>
+      <td>Ejecución 165 de <code>ETL_00_MAESTRO.dtsx</code> exitosa el
+      08/12/2026 07:00; sus 14 estadísticas de ejecutables tuvieron
+      éxito. Lote 83: 13,925 válidas, 42 insertadas, 3 actualizadas y 0
+      rechazadas. En los 30 días consultados: 22 ejecuciones exitosas y
+      49 fallidas del maestro.</td>
+      </tr>
+      <tr>
+      <td>Réplica Oracle: <code>ETL_CARGAR_ORACLE_DBAMV</code></td>
+      <td>Job <code>JOB_ETL_OracleDBAMV</code> e historial SSISDB del
+      paquete.</td>
+      <td>Exitoso el 07/12/2026 12:12; 5 de 5 ejecuciones del 01/12 al
+      07/12 fueron exitosas.</td>
       </tr>
       <tr>
       <td>FEL: ETL_03</td>
-      <td>Historial en SSISDB; carga <code>ETL_FACT_FEL</code> y
-      conteos, incluyendo eliminaciones, en control ETL.</td>
-      <td>Última ejecución y resultado pendientes de confirmar.</td>
+      <td>Historial en SSISDB, jobs Agent y carga
+      <code>ETL_FACT_FEL</code> con conteos/eliminaciones en control
+      ETL.</td>
+      <td>Dos cargas <code>FACT_OK</code> en control el 04/12 con
+      1,772,573 filas válidas cada una. No se encontró job Agent ni
+      ejecución SSISDB FEL; método de invocación y automatización
+      pendientes.</td>
       </tr>
       <tr>
       <td>Cubo de seguros</td>
       <td>Historial de actualización del modelo publicado y su fecha de
       corte.</td>
-      <td>Última actualización y programación pendientes.</td>
+      <td>Actualización del PBIX publicada y frecuencia pendientes; el
+      ETL de atenciones sí terminó correctamente.</td>
       </tr>
       <tr>
       <td>Ventas dinámico</td>
       <td>Historial de actualización del modelo y vigencia de la réplica
       <code>ORACLE_DBAMV</code>.</td>
-      <td>Última actualización y programación pendientes.</td>
+      <td>Actualización de Power BI pendiente; job de actualización de
+      la réplica exitoso el 07/12/2026.</td>
       </tr>
       </tbody>
       </table>
@@ -1530,21 +1573,25 @@ WHERE S.SISTEMA_ORIGEN = &#39;ORACLE_MV&#39;;</code></pre>
       sin autorización.</p>
       <h2 id="evidencia-recuperada-y-validaciones-pendientes">11.
       Evidencia recuperada y validaciones pendientes</h2>
-      <p>Las siguientes son validaciones pendientes; no prueban que
-      exista un defecto ni describen necesariamente el estado actual de
-      producción. En esta revisión se describieron archivos y modelos
-      disponibles, pero no se accedió a SSISDB, no se consultó la
-      instancia SQL Server y no se ejecutaron cargas. Para cerrar cada
-      punto, registrar fuente, fecha, entorno, resultado y responsable
-      cuando se disponga de esa evidencia; marcarlo como pendiente si no
-      se puede verificar.</p>
+      <p>El 08/12/2026 se consultaron en modo de solo lectura los
+      historiales de SQL Server Agent y SSISDB y el control ETL. La
+      sección 3 resume las ejecuciones observadas: el maestro de
+      atenciones terminó correctamente ese día, pero la ventana de 30
+      días también contiene fallos anteriores. El control registra dos
+      cargas FEL satisfactorias del 04/12, aunque no se confirmó su
+      mecanismo de invocación. No se lanzaron cargas manualmente durante
+      esta revisión. Los puntos restantes son validaciones pendientes,
+      no defectos confirmados; registrar fuente, fecha, entorno,
+      resultado y responsable cuando se cierren.</p>
       <ol type="1">
-      <li><strong>Despliegue y ejecución real de SSIS:</strong> comparar
-      los <code>.dtsx</code> guardados y la captura con el proyecto
-      desplegado en SSISDB, sus configuraciones efectivas, permisos e
-      historial de ejecución de las dos ramas. La captura del diseñador
-      no demuestra una ejecución exitosa. Solicitar acceso o evidencia
-      al responsable.</li>
+      <li><strong>Paquete desplegado y configuración SSIS:</strong>
+      SSISDB registra el proyecto <code>ETL_VentasHospitalDW</code> y el
+      paquete <code>ETL_00_MAESTRO.dtsx</code>; la fuente local
+      consultada pertenece a
+      <code>ETL_VentasHospitalDWCopiaSecured</code>. Comparar ambos
+      artefactos, parámetros, configuración efectiva y permisos antes de
+      tratarlos como la misma versión. La rama FEL de la copia local no
+      aparece en la ejecución desplegada observada.</li>
       <li><strong>Versiones instaladas:</strong> contrastar
       procedimientos de <code>SP_SQL</code>,
       <code>DW_HOSPITAL_DDL</code> y alternativas individuales/conjuntas
@@ -1563,13 +1610,17 @@ WHERE S.SISTEMA_ORIGEN = &#39;ORACLE_MV&#39;;</code></pre>
       filas sin dimensiones, atenciones sin fact y altas sin fecha. Usar
       los controles de la sección 10 y complementar con evidencia de
       ejecución autorizada.</li>
-      <li><strong>Conciliación y operación FEL:</strong> contrastar
-      <code>ID_DETALLE</code>, filtros, importes y clasificaciones de
-      las dos ramas del script 02 con la fuente FEL para la misma
-      ventana de corte. Revisar fechas, moneda, anulaciones,
-      inserciones, actualizaciones y eliminaciones. La protección contra
-      fuente vacía no detecta una fuente incompleta pero no vacía;
-      coordinar con el DBA antes de cualquier carga.</li>
+      <li><strong>Conciliación y operación FEL:</strong> el control
+      registra dos lotes <code>FACT_OK</code> del 04/12/2026, pero no se
+      encontró job Agent ni ejecución de paquete FEL en SSISDB en la
+      consulta del 08/12/2026. El mecanismo que produjo los registros
+      sigue sin identificar. Antes de programar/ejecutar la carga,
+      contrastar <code>ID_DETALLE</code>, filtros, importes y
+      clasificaciones de las dos ramas del script 02 con la fuente FEL
+      para la misma ventana de corte. Revisar fechas, moneda,
+      anulaciones, inserciones, actualizaciones y eliminaciones. La
+      protección contra fuente vacía no detecta una fuente incompleta
+      pero no vacía; coordinar con el DBA antes de cualquier carga.</li>
       <li><strong>KPI, actualización y seguridad de Power BI:</strong>
       comparar modelos abiertos, guardados y publicados; validar las
       referencias DAX y Power Query de 9.6 contra el PBIX/modelo
@@ -1612,13 +1663,16 @@ WHERE S.SISTEMA_ORIGEN = &#39;ORACLE_MV&#39;;</code></pre>
       <tbody>
       <tr>
       <td>Revisión de esta documentación</td>
-      <td>07/12/2026. Describe las fuentes documentales revisadas; no
-      acredita la instalación productiva.</td>
+      <td>08/12/2026; incluye consultas de solo lectura a SQL Agent,
+      SSISDB y control STG/FEL. No acredita todas las configuraciones
+      productivas ni la actualización de Power BI.</td>
       </tr>
       <tr>
-      <td>Versión/commit de los paquetes SSIS</td>
-      <td>Identificador de publicación pendiente de registrar junto con
-      el artefacto desplegado.</td>
+      <td>Identificador de paquete desplegado</td>
+      <td>SSISDB: carpeta <code>Finanzas</code>, proyecto
+      <code>ETL_VentasHospitalDW</code>, paquete
+      <code>ETL_00_MAESTRO.dtsx</code>; versión/binario y configuración
+      efectiva pendientes de comparar con la fuente local.</td>
       </tr>
       <tr>
       <td>Versión instalada de procedimientos SQL</td>

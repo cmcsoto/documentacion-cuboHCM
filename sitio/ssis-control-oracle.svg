@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 480" role="img" aria-labelledby="title desc">
+  <title id="title">Flujo de control del paquete Oracle</title>
+  <desc id="desc">La tarea de inicio lleva al flujo de datos. El exito del flujo procesa staging y el fallo registra el error.</desc>
+  <defs>
+    <marker id="success-arrow" markerWidth="7" markerHeight="7" refX="5.5" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 Z" fill="#1a7f37"/></marker>
+    <marker id="failure-arrow" markerWidth="7" markerHeight="7" refX="5.5" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 Z" fill="#cf222e"/></marker>
+    <style>
+      .bg{fill:#f6f8fa}.title{font:700 25px system-ui,sans-serif;fill:#1f2328}.subtitle{font:15px system-ui,sans-serif;fill:#57606a}
+      .node{fill:#fff;stroke:#d0d7de;stroke-width:2;rx:17;transition:filter .2s,stroke .2s}.node:hover{stroke:#0969da;filter:drop-shadow(0 5px 8px #1f232833)}
+      .sql{fill:#ddf4ff;stroke:#54aeff}.data{fill:#fbefff;stroke:#d8b9ff}.error{fill:#ffebe9;stroke:#ff8182}
+      .name{font:700 17px system-ui,sans-serif;fill:#1f2328;text-anchor:middle}.kind{font:12px system-ui,sans-serif;fill:#57606a;text-anchor:middle;letter-spacing:.5px}
+      .success,.failure{fill:none;stroke-width:2.25;stroke-dasharray:6 9;animation:move 1.8s linear infinite}
+      .success{stroke:#1a7f37;marker-end:url(#success-arrow)}.failure{stroke:#cf222e;marker-end:url(#failure-arrow)}
+      .success-label{font:700 13px system-ui,sans-serif;fill:#1a7f37}.failure-label{font:700 13px system-ui,sans-serif;fill:#cf222e}
+      @keyframes move{to{stroke-dashoffset:-30}}@media(prefers-reduced-motion:reduce){.success,.failure{animation:none}}
+    </style>
+  </defs>
+  <rect class="bg" width="1200" height="480" rx="20"/>
+  <text class="title" x="42" y="48">Paquete ETL_01_ATENCIONES_ORACLE</text>
+  <text class="subtitle" x="42" y="76">El control flow decide que tarea sigue segun el resultado de la tarea anterior.</text>
+
+  <path class="success" d="M300 225 H395"/>
+  <path class="success" d="M675 225 H745 V150 H820"/>
+  <path class="failure" d="M675 225 H745 V330 H820"/>
+  <text class="success-label" x="700" y="202">Success</text>
+  <text class="failure-label" x="700" y="263">Failure</text>
+
+  <g>
+    <rect class="node sql" x="50" y="175" width="250" height="100"/>
+    <text class="kind" x="175" y="205">EJECUTAR SQL</text>
+    <text class="name" x="175" y="235">SQL_INICIAR_CARGA</text>
+    <text class="kind" x="175" y="257">crea el registro del lote</text>
+  </g>
+  <g>
+    <rect class="node data" x="395" y="175" width="280" height="100"/>
+    <text class="kind" x="535" y="205">TAREA FLUJO DE DATOS</text>
+    <text class="name" x="535" y="235">DFT_EXTRAER_ATENCIONES</text>
+    <text class="kind" x="535" y="257">Oracle hacia RAW</text>
+  </g>
+  <g>
+    <rect class="node sql" x="820" y="100" width="330" height="100"/>
+    <text class="kind" x="985" y="130">EJECUTAR SQL</text>
+    <text class="name" x="985" y="160">SQL_PROCESAR_STG</text>
+    <text class="kind" x="985" y="182">transforma y valida el lote</text>
+  </g>
+  <g>
+    <rect class="node error" x="820" y="280" width="330" height="100"/>
+    <text class="kind" x="985" y="310">EJECUTAR SQL</text>
+    <text class="name" x="985" y="340">SQL_MARCAR_ERROR</text>
+    <text class="kind" x="985" y="362">registra el fallo de extraccion</text>
+  </g>
+</svg>

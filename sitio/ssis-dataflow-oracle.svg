@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 440" role="img" aria-labelledby="title desc">
+  <title id="title">Flujo de datos desde Oracle hacia RAW</title>
+  <desc id="desc">El origen Oracle entrega filas al componente de script y luego al destino SQL Server landing RAW ATENCIONES.</desc>
+  <defs>
+    <marker id="data-arrow" markerWidth="7" markerHeight="7" refX="5.5" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 Z" fill="#0969da"/></marker>
+    <style>
+      .bg{fill:#f6f8fa}.title{font:700 25px system-ui,sans-serif;fill:#1f2328}.subtitle{font:15px system-ui,sans-serif;fill:#57606a}
+      .node{fill:#fff;stroke:#d0d7de;stroke-width:2;rx:18;transition:filter .2s,stroke .2s}.node:hover{stroke:#0969da;filter:drop-shadow(0 5px 8px #1f232833)}
+      .source{fill:#ddf4ff;stroke:#54aeff}.transform{fill:#fbefff;stroke:#d8b9ff}.destination{fill:#dafbe1;stroke:#4ac26b}
+      .name{font:700 19px system-ui,sans-serif;fill:#1f2328;text-anchor:middle}.kind{font:12px system-ui,sans-serif;fill:#57606a;text-anchor:middle;letter-spacing:.5px}
+      .flow{fill:none;stroke:#0969da;stroke-width:2.25;stroke-dasharray:6 9;marker-end:url(#data-arrow);animation:move 1.7s linear infinite}
+      .label{font:13px system-ui,sans-serif;fill:#0969da;font-weight:700}
+      @keyframes move{to{stroke-dashoffset:-30}}@media(prefers-reduced-motion:reduce){.flow{animation:none}}
+    </style>
+  </defs>
+  <rect class="bg" width="1320" height="440" rx="20"/>
+  <text class="title" x="42" y="48">Data flow: extraccion de atenciones</text>
+  <text class="subtitle" x="42" y="76">El flujo procesa filas en buffers; no es una secuencia de tareas de control.</text>
+
+  <path class="flow" d="M350 230 H475"/>
+  <path class="flow" d="M805 230 H930"/>
+  <text class="label" x="386" y="208">filas</text>
+  <text class="label" x="842" y="208">filas</text>
+
+  <g>
+    <rect class="node source" x="50" y="155" width="300" height="150"/>
+    <text class="kind" x="200" y="191">ORIGEN</text>
+    <text class="name" x="200" y="226">SRC_ORACLE_ATENCIONES</text>
+    <text class="kind" x="200" y="258">consulta en Oracle</text>
+    <text class="kind" x="200" y="280">metadatos y tipos de origen</text>
+  </g>
+  <g>
+    <rect class="node transform" x="475" y="155" width="330" height="150"/>
+    <text class="kind" x="640" y="191">TRANSFORMACION</text>
+    <text class="name" x="640" y="226">Componente de script</text>
+    <text class="kind" x="640" y="258">logica .NET del flujo</text>
+    <text class="kind" x="640" y="280">entradas, salidas y columnas</text>
+  </g>
+  <g>
+    <rect class="node destination" x="930" y="155" width="340" height="150"/>
+    <text class="kind" x="1100" y="191">DESTINO SQL SERVER</text>
+    <text class="name" x="1100" y="226">DST_RAW_ATENCIONES</text>
+    <text class="kind" x="1100" y="258">landing.RAW_ATENCIONES</text>
+    <text class="kind" x="1100" y="280">mapeo de columnas y tipos</text>
+  </g>
+</svg>

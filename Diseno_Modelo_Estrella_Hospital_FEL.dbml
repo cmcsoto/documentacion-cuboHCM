@@ -8,6 +8,8 @@ Table DIM_HORA {
   HORA_NUM int
   FRANJA varchar
   ES_HORA_PICO int
+
+  Note: 'Grano: una fila por hora del día, de 0 a 23.'
 }
 
 Table DIM_PACIENTE {
@@ -15,6 +17,8 @@ Table DIM_PACIENTE {
   CD_PACIENTE int
   NM_PACIENTE varchar
   ACTIVO int
+
+  Note: 'Grano: una fila por código de paciente; SK_PACIENTE es la clave sustituta.'
 }
 
 Table DIM_SERVICIO {
@@ -26,6 +30,8 @@ Table DIM_SERVICIO {
   REQUIERE_INTERNAMIENTO int
   CATEGORIA varchar
   ACTIVO int
+
+  Note: 'Grano: una fila por código de origen de atención CD_ORI_ATE.'
 }
 
 Table FACT_ATENCIONES {
@@ -54,6 +60,8 @@ Table FACT_ATENCIONES {
   FLAG_OUTLIER_TIEMPO int
   ID_CARGA_ULTIMA int
   FECHA_CARGA datetime
+
+  Note: 'Grano del procedimiento local: una fila por SISTEMA_ORIGEN + CD_ATENDIMENTO. Contrastar con la definición física instalada.'
 }
 
 Table sysdiagrams {
@@ -79,6 +87,8 @@ Table DIM_FECHA {
   DIA_SEMANA varchar
   ES_FIN_DE_SEMANA int
   ES_FERIADO_GT int
+
+  Note: 'Grano: una fila por fecha calendario; SK_FECHA usa el formato AAAAMMDD.'
 }
 
 Table DIM_CONVENIO {
@@ -90,6 +100,8 @@ Table DIM_CONVENIO {
   ES_SEGURO int
   PAIS_ORIGEN varchar
   ACTIVO int
+
+  Note: 'Grano: una fila por código de convenio CD_CONVENIO.'
 }
 
 Table FACT_FEL_DETALLE {

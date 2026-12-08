@@ -1,0 +1,728 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Guía práctica de SSIS | Documentación hospitalaria</title>
+  <script src="sitio/proteger.js"></script>
+  <link rel="stylesheet" href="sitio/estilos.css">
+  
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="inicio.html" aria-label="Ir al inicio">
+      <span class="brand-mark" aria-hidden="true">CM</span>
+      <span><strong>Centro Médico</strong><small>Inteligencia de datos</small></span>
+    </a>
+    <span class="topbar-label">DOCUMENTACIÓN TÉCNICA</span>
+  </header>
+  <nav class="site-nav" aria-label="Navegación principal">
+    <div class="page-width">
+      <a href="inicio.html">Inicio</a>
+      <a href="etl.html">Flujo ETL</a>
+      <a href="ssis.html">Guía SSIS</a>
+      <a href="modelo.html">Modelo estrella</a>
+      <a href="informes.html">Vistas Power BI</a>
+      <a href="proyecto.html">Guía del proyecto</a>
+      <a href="fel.html">Guía FEL</a>
+      <button class="nav-logout" type="button" id="cerrar-sesion">Cerrar sesión</button>
+    </div>
+  </nav>
+  <main id="inicio">
+    <section class="documentation documentation-page page-width" id="documentacion">
+  <aside class="sidebar" aria-label="Índice de documentación">
+    <div class="sidebar-top"><span class="sidebar-icon" aria-hidden="true">≡</span><div><strong>Contenido</strong><small>Documentación técnica</small></div></div>
+    <nav aria-label="Índice de secciones">
+      <ul>
+      <li><a href="#guía-práctica-de-ssis-para-el-proyecto-hospitalario"
+      id="toc-guía-práctica-de-ssis-para-el-proyecto-hospitalario">Guía
+      práctica de SSIS para el proyecto hospitalario</a>
+      <ul>
+      <li><a href="#qué-contiene-un-proyecto-de-integration-services"
+      id="toc-qué-contiene-un-proyecto-de-integration-services">1. Qué
+      contiene un proyecto de Integration Services</a></li>
+      <li><a href="#cómo-leer-el-maestro-del-proyecto"
+      id="toc-cómo-leer-el-maestro-del-proyecto">2. Cómo leer el maestro
+      del proyecto</a></li>
+      <li><a href="#flujo-de-control-tareas-y-precedencia"
+      id="toc-flujo-de-control-tareas-y-precedencia">3. Flujo de
+      control: tareas y precedencia</a></li>
+      <li><a href="#flujo-de-datos-componentes-observados-y-disponibles"
+      id="toc-flujo-de-datos-componentes-observados-y-disponibles">4.
+      Flujo de datos: componentes observados y disponibles</a></li>
+      <li><a href="#administradores-de-conexiones-y-configuración"
+      id="toc-administradores-de-conexiones-y-configuración">5.
+      Administradores de conexiones y configuración</a></li>
+      <li><a href="#variables-parámetros-expresiones-y-ámbito"
+      id="toc-variables-parámetros-expresiones-y-ámbito">6. Variables,
+      parámetros, expresiones y ámbito</a></li>
+      <li><a href="#patrón-de-carga-de-atenciones-del-proyecto"
+      id="toc-patrón-de-carga-de-atenciones-del-proyecto">7. Patrón de
+      carga de atenciones del proyecto</a></li>
+      <li><a href="#diseñar-ejecutar-y-depurar-con-seguridad"
+      id="toc-diseñar-ejecutar-y-depurar-con-seguridad">8. Diseñar,
+      ejecutar y depurar con seguridad</a></li>
+      <li><a href="#lista-rápida-antes-de-entregar-un-paquete"
+      id="toc-lista-rápida-antes-de-entregar-un-paquete">9. Lista rápida
+      antes de entregar un paquete</a></li>
+      <li><a href="#glosario-breve" id="toc-glosario-breve">10. Glosario
+      breve</a></li>
+      </ul></li>
+      </ul>
+    </nav>
+    <div class="sidebar-foot">DOCUMENTACIÓN LOCAL<br><span>Lectura y consulta interna</span></div>
+  </aside>
+  <div class="article-shell">
+    <div class="article-intro"><span class="status-dot"></span><span>DOCUMENTACIÓN DEL PROYECTO</span><span class="intro-separator"></span><span>SSIS · SQL SERVER · POWER BI</span></div>
+    <article class="prose">
+      <h1 id="guía-práctica-de-ssis-para-el-proyecto-hospitalario">Guía
+      práctica de SSIS para el proyecto hospitalario</h1>
+      <p>Referencia para que otro programador pueda orientarse en la
+      solución, entender los paquetes y construir flujos compatibles con
+      el proceso existente. Los nombres y ejemplos concretos se basan en
+      el proyecto <code>ETL_VentasHospitalDW</code> que estaba abierto
+      en Visual Studio al preparar esta guía. La captura del maestro
+      corresponde a la imagen del proyecto que ya acompaña esta
+      documentación; la vista del flujo de datos también se inspeccionó
+      en la sesión abierta.</p>
+      <blockquote>
+      <p><strong>Separación importante:</strong> esta guía describe el
+      proyecto local observado y el patrón técnico. No afirma que todos
+      los paquetes de la copia local sean los mismos artefactos
+      publicados en SSISDB. Antes de hacer cambios o ejecutar procesos,
+      comparar el paquete, sus parámetros y las conexiones
+      desplegadas.</p>
+      </blockquote>
+      <h2 id="qué-contiene-un-proyecto-de-integration-services">1. Qué
+      contiene un proyecto de Integration Services</h2>
+      <p>En Visual Studio, una solución SSIS organiza los paquetes y
+      recursos del proyecto. En el proyecto abierto se identificó el
+      destino <strong>SQL Server 2019</strong>, un archivo
+      <code>Project.params</code>, administradores de conexiones
+      compartidos y estos paquetes:</p>
+      <table>
+      <colgroup>
+      <col style="width: 50%" />
+      <col style="width: 50%" />
+      </colgroup>
+      <thead>
+      <tr>
+      <th>Paquete observado</th>
+      <th>Responsabilidad descrita por el nombre y el flujo</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr>
+      <td><code>ETL_00_MAESTRO.dtsx</code></td>
+      <td>Orquesta los paquetes y las cargas de dimensiones/hechos.</td>
+      </tr>
+      <tr>
+      <td><code>ETL_01_ATENCIONES_CSV.dtsx</code></td>
+      <td>Ruta alternativa de entrada desde archivo CSV.</td>
+      </tr>
+      <tr>
+      <td><code>ETL_01_ATENCIONES_ORACLE.dtsx</code></td>
+      <td>Extrae atenciones desde Oracle y las envía a RAW/STG.</td>
+      </tr>
+      <tr>
+      <td><code>ETL_02_CARGAR_FACT_ATENCIONES.dtsx</code></td>
+      <td>Ejecuta la carga del hecho de atenciones.</td>
+      </tr>
+      <tr>
+      <td><code>ETL_03_CARGAR_FACT_FEL.dtsx</code></td>
+      <td>Carga de detalle FEL en la copia local. Su automatización en
+      el maestro desplegado no está confirmada.</td>
+      </tr>
+      <tr>
+      <td><code>ETL_03_CARGAR_ORACLE_DBAMV.dtsx</code></td>
+      <td>Paquete separado para actualizar la réplica Oracle en SQL
+      Server.</td>
+      </tr>
+      </tbody>
+      </table>
+      <p>Un archivo <strong><code>.dtsx</code></strong> es un paquete.
+      Contiene su flujo de control, flujos de datos, variables,
+      parámetros, eventos y, según el alcance elegido, administradores
+      de conexiones. El proyecto agrupa y comparte esos recursos; al
+      compilar con el modelo de implementación de proyecto se genera un
+      archivo <strong><code>.ispac</code></strong> para desplegar el
+      conjunto en SSISDB.</p>
+      <p>En el diseñador del paquete se usan estas superficies:</p>
+      <ul>
+      <li><strong>Flujo de control:</strong> ordena tareas y define qué
+      ocurre ante éxito, error, finalización o una expresión.</li>
+      <li><strong>Flujo de datos:</strong> mueve filas desde orígenes,
+      pasa por transformaciones y termina en destinos. Es un pipeline
+      que SSIS procesa en búferes.</li>
+      <li><strong>Parámetros y variables:</strong> permiten separar
+      valores de configuración, entradas del paquete y estado temporal
+      de ejecución.</li>
+      <li><strong>Controladores de eventos:</strong> permiten responder
+      a sucesos como <code>OnError</code> o <code>OnTaskFailed</code>
+      sin repetir la misma lógica en cada tarea.</li>
+      <li><strong>Administradores de conexiones:</strong> definen cómo
+      conectarse a una fuente o destino; no son las tareas que realizan
+      la lectura o escritura.</li>
+      </ul>
+      <h2 id="cómo-leer-el-maestro-del-proyecto">2. Cómo leer el maestro
+      del proyecto</h2>
+      <p>La captura del flujo maestro muestra la ruta principal de
+      atenciones y una rama FEL conectada después de la dimensión de
+      fecha:</p>
+      <figure>
+      <img src="Flujo_Maestro_SSIS.png"
+      alt="Captura del flujo de control del maestro SSIS abierto en Visual Studio" />
+      <figcaption aria-hidden="true">Captura del flujo de control del
+      maestro SSIS abierto en Visual Studio</figcaption>
+      </figure>
+      <p>En el diagrama local, las flechas verdes representan
+      restricciones de precedencia por éxito. El recorrido visible puede
+      leerse así:</p>
+      <figure>
+      <img src="sitio/ssis-maestro.svg"
+      alt="Diagrama visual del flujo maestro SSIS" />
+      <figcaption aria-hidden="true">Diagrama visual del flujo maestro
+      SSIS</figcaption>
+      </figure>
+      <p>La rama FEL y la continuación de atenciones son dependencias
+      distintas que parten de la dimensión de fecha. Si las condiciones
+      de precedencia se cumplen y hay concurrencia disponible, SSIS
+      puede ejecutarlas en paralelo; no se debe interpretar el dibujo
+      como una secuencia lineal entre ambas ramas. La copia local
+      muestra esa relación; no prueba que FEL forme parte del maestro
+      desplegado que se consultó.</p>
+      <p>El diagrama es una ilustración vectorial con animación sutil al
+      recorrer las conexiones. Cada caja representa un paquete o una
+      tarea de carga; el color verde de las conexiones indica que la
+      siguiente tarea depende del éxito de la anterior.</p>
+      <p>Al seleccionar una tarea en el diseñador se pueden revisar sus
+      propiedades, su editor y sus conexiones. Conviene asignar nombres
+      explícitos, por ejemplo <code>EJECUTAR_ETL_01_ATENCIONES</code>,
+      <code>SQL_INICIAR_CARGA_ORACLE</code> y
+      <code>DFT_EXTRAER_ATENCIONES_ORACLE</code>, en vez de dejar
+      nombres como <code>Task 1</code>.</p>
+      <h2 id="flujo-de-control-tareas-y-precedencia">3. Flujo de
+      control: tareas y precedencia</h2>
+      <h3 id="ejecutar-sql">Ejecutar SQL</h3>
+      <p>La tarea <strong>Ejecutar SQL (Execute SQL Task)</strong>
+      ejecuta una instrucción o un procedimiento mediante un
+      administrador de conexiones. Es adecuada para iniciar una carga,
+      procesar STG, registrar un error, actualizar estado o llamar un
+      procedimiento de carga.</p>
+      <p>Propiedades habituales:</p>
+      <table>
+      <colgroup>
+      <col style="width: 50%" />
+      <col style="width: 50%" />
+      </colgroup>
+      <thead>
+      <tr>
+      <th>Propiedad</th>
+      <th>Para qué sirve</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr>
+      <td><code>ConnectionType</code> / <code>Connection</code></td>
+      <td>Selecciona el proveedor y el administrador de conexiones.</td>
+      </tr>
+      <tr>
+      <td><code>SQLSourceType</code> / <code>SQLStatement</code></td>
+      <td>Indica si el SQL está escrito en la tarea, en un archivo o en
+      una variable.</td>
+      </tr>
+      <tr>
+      <td><code>ResultSet</code></td>
+      <td>Define si no hay resultados, se devuelve una fila, un conjunto
+      completo o XML.</td>
+      </tr>
+      <tr>
+      <td><code>Parameter Mapping</code></td>
+      <td>Asocia parámetros de entrada/salida con variables SSIS y su
+      tipo.</td>
+      </tr>
+      <tr>
+      <td><code>Result Set</code></td>
+      <td>Mapea columnas devueltas por la consulta a variables
+      SSIS.</td>
+      </tr>
+      <tr>
+      <td><code>TimeOut</code> y <code>BypassPrepare</code></td>
+      <td>Ajustes de ejecución/preparación del comando según proveedor y
+      consulta.</td>
+      </tr>
+      </tbody>
+      </table>
+      <p>En la tarea <code>SQL_PROCESAR_ATENCIONES_STG</code> revisada,
+      el ejemplo visible ejecuta directamente el procedimiento
+      almacenado:</p>
+      <pre class="sql"><code>EXEC stg.usp_ProcesarAtencionesDesdeRaw;</code></pre>
+      <p>La configuración observada usa el administrador OLE DB del
+      proyecto, SQL escrito directamente en la tarea,
+      <code>ResultSet = None</code> y <code>BypassPrepare = True</code>.
+      La captura revisada no mostraba un mapeo de parámetros; no se debe
+      asumir que el procedimiento recibe variables SSIS. Si una tarea sí
+      necesita parámetros, configurar su dirección, tipo y mapeo en
+      <strong>Parameter Mapping</strong>. Con OLE DB suelen ser
+      posicionales (<code>?</code>); confirmar el orden que requiere el
+      proveedor y no concatenar valores externos al SQL.</p>
+      <p>En el flujo local de atenciones se observó una tarea SQL para
+      iniciar el lote, una tarea de flujo de datos, otra tarea SQL para
+      procesar STG y una ruta de error que marca la carga como fallida.
+      Antes de considerar la tarea terminada, verificar que el estado y
+      los conteos de control se actualicen también en los caminos de
+      error.</p>
+      <h3 id="otras-tareas-y-contenedores">Otras tareas y
+      contenedores</h3>
+      <p>La caja de herramientas de SSIS incluye tareas de uso común
+      como <strong>Flujo de datos</strong>, <strong>Ejecutar
+      paquete</strong>, <strong>Script</strong>, <strong>Sistema de
+      archivos</strong>, <strong>Inserción masiva</strong>,
+      <strong>Enviar correo</strong>, <strong>Ejecutar proceso</strong>
+      y <strong>Generación de perfiles de datos</strong>. También hay
+      tareas especializadas para Analysis Services, FTP, XML, Azure y
+      mantenimiento. Que una tarea aparezca en la caja de herramientas
+      no significa que se utilice en este proyecto.</p>
+      <p>Los contenedores más usados son:</p>
+      <ul>
+      <li><strong>Contenedor de secuencias:</strong> agrupa tareas que
+      comparten alcance, eventos, variables o configuración
+      transaccional.</li>
+      <li><strong>Foreach Loop:</strong> repite tareas sobre una
+      colección; por ejemplo, archivos de una carpeta o filas de un
+      enumerador.</li>
+      <li><strong>For Loop:</strong> repite mientras una expresión de
+      inicialización/evaluación/ incremento lo permita.</li>
+      </ul>
+      <p>Las restricciones de precedencia conectan tareas y tienen una
+      condición:</p>
+      <ul>
+      <li><strong>Success:</strong> continuar si la tarea terminó
+      correctamente (verde).</li>
+      <li><strong>Failure:</strong> continuar por la ruta de error
+      (rojo).</li>
+      <li><strong>Completion:</strong> continuar tanto si terminó bien
+      como si falló (azul).</li>
+      <li><strong>Expression:</strong> evaluar una expresión, sola o
+      combinada con un resultado.</li>
+      </ul>
+      <p>Usar una ruta de error explícita para registrar paquete, tarea,
+      lote y mensaje. Evitar conectar una ruta <code>Completion</code> a
+      una carga posterior sin comprobar también el resultado, porque
+      podría hacer que continúe después de un fallo.</p>
+      <figure>
+      <img src="sitio/ssis-configuracion.svg"
+      alt="Esquema de las opciones de configuracion de precedencia, Execute SQL y conexiones" />
+      <figcaption aria-hidden="true">Esquema de las opciones de
+      configuracion de precedencia, Execute SQL y
+      conexiones</figcaption>
+      </figure>
+      <p>La ilustración es un esquema didáctico, no una captura literal
+      ni una copia de los valores guardados en cada línea. Para revisar
+      una conexión, abrir su administrador desde la parte inferior del
+      diseñador o desde <strong>Administradores de conexiones</strong>
+      del proyecto. Para revisar una precedencia, abrir el menú
+      contextual de la línea y elegir <strong>Editar</strong>. En el
+      editor:</p>
+      <ol type="1">
+      <li><strong>Evaluation operation</strong> permite elegir
+      <code>Constraint</code>, <code>Expression</code>,
+      <code>Expression and Constraint</code> o
+      <code>Expression or Constraint</code>.</li>
+      <li><strong>Value</strong> define el resultado esperado de la
+      tarea anterior: <code>Success</code>, <code>Failure</code> o
+      <code>Completion</code>. El color de la línea se actualiza según
+      ese valor.</li>
+      <li><strong>Expression</strong> se completa solo cuando se
+      necesita una condición adicional; su resultado debe ser
+      booleano.</li>
+      <li><strong>Multiple constraints</strong> define cómo se combinan
+      varias líneas que llegan a la misma tarea.
+      <code>Logical AND</code> exige que todas se cumplan;
+      <code>Logical OR</code> permite continuar cuando se cumple al
+      menos una.</li>
+      </ol>
+      <p>Para configurar una ruta de error, selecciona
+      <code>Failure</code> y conecta la línea a la tarea que registra el
+      fallo. La tarea de error debe preservar y reportar la falla
+      original; no debe convertir silenciosamente una carga fallida en
+      exitosa.</p>
+      <h2 id="flujo-de-datos-componentes-observados-y-disponibles">4.
+      Flujo de datos: componentes observados y disponibles</h2>
+      <p>En el paquete local <code>ETL_01_ATENCIONES_ORACLE</code>, el
+      flujo de datos abierto en Visual Studio muestra esta ruta:</p>
+      <figure>
+      <img src="sitio/ssis-dataflow-oracle.svg"
+      alt="Diagrama del flujo de datos de Oracle a RAW" />
+      <figcaption aria-hidden="true">Diagrama del flujo de datos de
+      Oracle a RAW</figcaption>
+      </figure>
+      <p>El origen Oracle, el componente de script y el destino RAW
+      estaban validados en el diseñador. Esto describe la copia local
+      inspeccionada, no necesariamente la versión instalada en
+      SSISDB.</p>
+      <h3 id="componentes-de-esta-ruta">Componentes de esta ruta</h3>
+      <table>
+      <colgroup>
+      <col style="width: 50%" />
+      <col style="width: 50%" />
+      </colgroup>
+      <thead>
+      <tr>
+      <th>Componente</th>
+      <th>Función y configuración a revisar</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr>
+      <td><strong>Origen Oracle</strong>
+      (<code>SRC_ORACLE_ATENCIONES</code>)</td>
+      <td>Consulta Oracle usando el administrador de conexiones Oracle.
+      Elegir la consulta o tabla/vista, comprobar columnas y tipos que
+      entrega el proveedor y limitar la lectura con filtros del origen
+      cuando corresponda.</td>
+      </tr>
+      <tr>
+      <td><strong>Componente de script</strong></td>
+      <td>Permite lógica .NET por fila o por búfer cuando las
+      transformaciones nativas no bastan. Definir entradas/salidas,
+      columnas y modo de sincronía; documentar qué modifica y qué
+      conserva. Para operaciones sencillas preferir columnas derivadas,
+      conversiones o búsquedas nativas.</td>
+      </tr>
+      <tr>
+      <td><strong>Destino SQL Server</strong>
+      (<code>DST_RAW_ATENCIONES</code>)</td>
+      <td>Escribe filas en SQL Server. Mapear cada columna de entrada a
+      su columna de destino y validar tipos, longitudes y nulabilidad.
+      Configurar el modo de carga tras medirlo en el entorno de
+      prueba.</td>
+      </tr>
+      </tbody>
+      </table>
+      <h3 id="otros-componentes-habituales">Otros componentes
+      habituales</h3>
+      <table>
+      <colgroup>
+      <col style="width: 33%" />
+      <col style="width: 33%" />
+      <col style="width: 33%" />
+      </colgroup>
+      <thead>
+      <tr>
+      <th>Grupo</th>
+      <th>Componentes que pueden aparecer</th>
+      <th>Uso</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr>
+      <td>Orígenes</td>
+      <td>OLE DB, ADO.NET, ODBC, archivo plano, Excel, XML,
+      Oracle/CDC</td>
+      <td>Leer filas desde bases de datos, ficheros o proveedores
+      instalados.</td>
+      </tr>
+      <tr>
+      <td>Transformación de columnas</td>
+      <td><strong>Derived Column</strong>, <strong>Data
+      Conversion</strong>, <strong>Script Component</strong></td>
+      <td>Calcular una expresión, convertir tipo o ejecutar lógica
+      personalizada.</td>
+      </tr>
+      <tr>
+      <td>Filtrado y combinación</td>
+      <td><strong>Conditional Split</strong>, <strong>Lookup</strong>,
+      <strong>Merge Join</strong>, <strong>Union All</strong>,
+      <strong>Merge</strong></td>
+      <td>Separar filas, buscar correspondencias o combinar conjuntos de
+      filas. Revisar ordenación y claves requeridas por cada
+      componente.</td>
+      </tr>
+      <tr>
+      <td>Agregación y flujo</td>
+      <td><strong>Aggregate</strong>, <strong>Sort</strong>,
+      <strong>Multicast</strong>, <strong>Row Count</strong></td>
+      <td>Agrupar, ordenar, duplicar una salida o guardar el número de
+      filas procesadas. <code>Sort</code> puede consumir memoria; usar
+      ordenamiento en origen si conviene.</td>
+      </tr>
+      <tr>
+      <td>Destinos</td>
+      <td>OLE DB, ADO.NET, ODBC, archivo plano, Excel, destino sin
+      formato</td>
+      <td>Escribir en tablas, archivos o formatos de intercambio.</td>
+      </tr>
+      </tbody>
+      </table>
+      <p>No añadir transformaciones por comodidad si el motor origen o
+      SQL Server puede hacerlas de forma más simple y medible. Evitar
+      ordenar grandes volúmenes en el pipeline sin necesidad, y validar
+      que un <code>Lookup</code> no multiplique filas por una clave
+      duplicada.</p>
+      <h3 id="errores-de-filas-frente-a-errores-de-paquete">Errores de
+      filas frente a errores de paquete</h3>
+      <p>En los componentes que ofrecen <strong>Error Output</strong>,
+      configurar conscientemente qué hacer con errores de conversión o
+      truncamiento: fallar el componente, ignorar el error o redirigir
+      la fila a una salida de rechazos. Para procesos auditables, suele
+      ser preferible redirigirla a una tabla de errores con lote, número
+      de fila, columna, valor y mensaje, y actualizar el conteo del
+      lote. Revisar tanto filas rechazadas como errores que sí detienen
+      el paquete.</p>
+      <h2 id="administradores-de-conexiones-y-configuración">5.
+      Administradores de conexiones y configuración</h2>
+      <p>En el diseñador se observan administradores para Oracle y SQL
+      Server; también se ven conexiones compartidas en el proyecto. La
+      solución muestra <code>Project.params</code>. Usar estos conceptos
+      para separar la lógica del paquete de los valores por
+      ambiente:</p>
+      <ol type="1">
+      <li><strong>Elegir el alcance.</strong> Un administrador de
+      conexiones de proyecto se comparte entre paquetes; uno de paquete
+      queda limitado a ese <code>.dtsx</code>. Compartir la conexión
+      cuando varios paquetes deban usar los mismos valores y
+      proveedor.</li>
+      <li><strong>Crear/editar el administrador.</strong> Seleccionar el
+      proveedor que requiere el componente instalado. Configurar
+      servidor o servicio, base/esquema cuando aplique, autenticación y
+      propiedades específicas del driver. El proveedor Oracle debe estar
+      instalado tanto en diseño como en el host que ejecuta SSIS; la
+      arquitectura (32/64 bits) también debe ser compatible.</li>
+      <li><strong>Probar la conexión.</strong> Verificarla desde el
+      diseñador con una cuenta de mínimo privilegio y desde el
+      host/identidad que ejecutará el paquete. Que funcione bajo la
+      sesión del desarrollador no demuestra que funcionará en SQL Server
+      Agent o SSISDB.</li>
+      <li><strong>Parametrizar diferencias.</strong> Usar parámetros de
+      proyecto/paquete y expresiones del administrador para valores que
+      cambian entre desarrollo, prueba y producción. No mantener una
+      ruta local del desarrollador como ruta de producción.</li>
+      <li><strong>Configurar valores al desplegar.</strong> Desplegar el
+      proyecto, crear o elegir un entorno SSISDB, asignar variables de
+      ambiente a parámetros y validar la referencia del entorno.
+      Mantener separados los valores por ambiente.</li>
+      </ol>
+      <p><strong>Seguridad:</strong> no guardar contraseñas en archivos
+      <code>.dtsx</code>, capturas, documentación, repositorio ni
+      parámetros sin protección. No copiar connection strings reales en
+      ejemplos. En producción, utilizar el mecanismo de secretos
+      aprobado por el equipo y la identidad de ejecución
+      correspondiente. Revisar <code>ProtectionLevel</code> y evitar
+      depender de una clave personal del desarrollador; cifrar el
+      paquete no sustituye la configuración de secretos para el
+      servidor.</p>
+      <p>En el administrador SQL que se revisó se observan el proveedor
+      <strong>Microsoft OLE DB Driver for SQL Server</strong>,
+      autenticación de SQL Server y el catálogo
+      <code>DW_HOSPITAL_STAGING</code>. El servidor y el nombre de
+      usuario se sustituyen por marcadores en la ilustración y no se
+      publican aquí. No se debe inferir ni reproducir la contraseña a
+      partir de una captura.</p>
+      <h2 id="variables-parámetros-expresiones-y-ámbito">6. Variables,
+      parámetros, expresiones y ámbito</h2>
+      <ul>
+      <li><strong>Variables de paquete:</strong> valores temporales o
+      estado durante una ejecución, como <code>ID_CARGA</code>, conteos,
+      banderas o mensajes. Una variable tiene ámbito: paquete,
+      contenedor o tarea; usar el ámbito más estrecho que permita
+      compartirla.</li>
+      <li><strong>Parámetros de paquete:</strong> valores de entrada a
+      una ejecución, como una fecha inicial, modo de ejecución o
+      ubicación parametrizada. Se asignan al ejecutar/desplegar.</li>
+      <li><strong>Parámetros de proyecto:</strong> valores compartidos
+      por paquetes del proyecto; el <code>Project.params</code> del
+      proyecto observado permite centralizar configuración.</li>
+      <li><strong>Expresiones:</strong> permiten construir propiedades
+      en tiempo de ejecución a partir de variables/parámetros, por
+      ejemplo una ruta de archivo o un nombre de tabla. Validar el valor
+      final y escapar correctamente los datos.</li>
+      </ul>
+      <p>Mantener consistentes los nombres de variables, parámetros,
+      columnas de resultado y parámetros SQL. Si una tarea SQL devuelve
+      <code>ID_CARGA</code>, definir el tipo numérico y mapear la
+      columna de salida a la variable indicada; no suponer que el
+      resultado queda asignado automáticamente.</p>
+      <h2 id="patrón-de-carga-de-atenciones-del-proyecto">7. Patrón de
+      carga de atenciones del proyecto</h2>
+      <p>El flujo de control del paquete Oracle inspeccionado en Visual
+      Studio muestra las dos salidas del flujo de datos: procesar STG
+      cuando termina correctamente y marcar el lote con error si la
+      extracción falla.</p>
+      <figure>
+      <img src="sitio/ssis-control-oracle.svg"
+      alt="Flujo de control del paquete de extraccion Oracle" />
+      <figcaption aria-hidden="true">Flujo de control del paquete de
+      extraccion Oracle</figcaption>
+      </figure>
+      <p>Dentro de <code>DFT_EXTRAER_ATENCIONES_ORACLE</code> se ejecuta
+      el pipeline visualizado en la sección anterior: origen Oracle,
+      componente de script y destino
+      <code>landing.RAW_ATENCIONES</code>.</p>
+      <p>El patrón completo es:</p>
+      <ol type="1">
+      <li>Iniciar un registro en
+      <code>DW_HOSPITAL_STAGING.ctl.ETL_CARGAS</code> y guardar el
+      identificador de lote en una variable SSIS.</li>
+      <li>Leer el resultado Oracle y llevar las filas a
+      <code>landing.RAW_ATENCIONES</code>, conservando relación con
+      <code>ID_CARGA</code> y <code>NUMERO_FILA</code>.</li>
+      <li>Tras el éxito del flujo, invocar
+      <code>stg.usp_ProcesarAtencionesDesdeRaw</code> para tipar,
+      validar, registrar errores y actualizar
+      <code>stg.STG_ATENCIONES</code>.</li>
+      <li>Ante fallo de extracción, registrar el error del proceso sin
+      marcar la carga como exitosa. Validar que el error handler no
+      oculte el error original ni permita que el maestro continúe como
+      si hubiera terminado bien.</li>
+      <li>En el maestro, cargar dimensiones antes del hecho para que
+      este pueda resolver las claves sustitutas. Revisar la precedencia
+      entre cada paquete y confirmar que las dependencias representan el
+      orden que requiere el DW.</li>
+      </ol>
+      <p>La extracción Oracle documentada usa una ventana móvil de 30
+      días. Una carga correcta no significa que se haya releído todo el
+      histórico ni que los datos del DW hayan sido conciliados con la
+      fuente.</p>
+      <h2 id="diseñar-ejecutar-y-depurar-con-seguridad">8. Diseñar,
+      ejecutar y depurar con seguridad</h2>
+      <h3 id="desarrollo">Desarrollo</h3>
+      <ul>
+      <li>Abrir la solución y comprobar el destino de SQL Server y los
+      administradores de conexiones antes de editar paquetes.</li>
+      <li>Guardar SQL de transformación/carga en scripts versionados
+      cuando sea una rutina reutilizable; evitar dispersar SQL largo en
+      muchas tareas.</li>
+      <li>Dar nombres descriptivos a paquetes, tareas, conexiones,
+      variables y parámetros. Documentar la intención en
+      <code>Description</code>.</li>
+      <li>Validar metadatos de origen y destino, especialmente columnas
+      nuevas, precisión/escala decimal, longitudes de texto y
+      fechas.</li>
+      <li>Diseñar entradas pequeñas o de prueba para depurar
+      transformaciones. No lanzar pruebas contra producción sin
+      autorización y ventana acordada.</li>
+      </ul>
+      <h3 id="ejecución-y-diagnóstico">Ejecución y diagnóstico</h3>
+      <ul>
+      <li>Ejecutar primero el paquete de forma controlada desde Visual
+      Studio o SSISDB, con una configuración de prueba.</li>
+      <li>En el diseñador, revisar el progreso de tareas y filas por
+      componente en la pestaña de flujo de datos; habilitar logging para
+      errores y eventos relevantes.</li>
+      <li>Revisar el mensaje del error, la tarea/componente donde
+      ocurrió, conexión, mapeos y resultado devuelto. Corregir la causa,
+      no limitarse a incrementar <code>MaximumErrorCount</code> o
+      ignorar los errores.</li>
+      <li>En SSISDB, revisar el estado de la ejecución, mensajes,
+      duración, parámetros efectivos y valores de ambiente sin exponer
+      secretos en capturas o logs.</li>
+      <li>Comparar conteos entre origen, RAW, STG, dimensiones y fact;
+      incluir filas rechazadas, duplicadas y no conciliadas.</li>
+      <li>Mantener la salida de éxito de la tarea en coherencia con el
+      estado del lote de control y propagar los fallos necesarios al
+      paquete maestro.</li>
+      </ul>
+      <h3 id="despliegue-de-proyecto">Despliegue de proyecto</h3>
+      <p>En el modelo de despliegue de proyecto, se compila el proyecto
+      SSIS para generar <code>.ispac</code>; luego se despliega a una
+      carpeta/proyecto de SSISDB. Después se configuran parámetros,
+      referencias de entorno y valores protegidos en el servidor, y se
+      valida una ejecución controlada. Si SQL Server Agent invoca el
+      paquete, confirmar proxy/identidad, proveedor Oracle instalado y
+      modo de 32/64 bits en el host. La publicación del paquete y la
+      actualización de Power BI son operaciones separadas.</p>
+      <h2 id="lista-rápida-antes-de-entregar-un-paquete">9. Lista rápida
+      antes de entregar un paquete</h2>
+      <ul class="task-list">
+      <li><label><input type="checkbox" />Nombres, descripciones,
+      parámetros y conexiones son claros.</label></li>
+      <li><label><input type="checkbox" />Los valores de ambiente no
+      dependen de rutas ni credenciales personales.</label></li>
+      <li><label><input type="checkbox" />El proveedor de Oracle/SQL
+      está disponible en el host de ejecución.</label></li>
+      <li><label><input type="checkbox" />Las restricciones de
+      precedencia cubren éxito y error correctamente.</label></li>
+      <li><label><input type="checkbox" />El SQL devuelve el conjunto
+      esperado y sus parámetros/resultados están mapeados.</label></li>
+      <li><label><input type="checkbox" />El flujo valida tipos,
+      tamaños, nulos, duplicados y claves de búsqueda.</label></li>
+      <li><label><input type="checkbox" />Los errores de fila son
+      visibles y se contabilizan.</label></li>
+      <li><label><input type="checkbox" />Los conteos de filas permiten
+      conciliar las etapas.</label></li>
+      <li><label><input type="checkbox" />Se probó con datos de prueba y
+      configuración del ambiente de destino.</label></li>
+      <li><label><input type="checkbox" />Se comprobó el artefacto
+      publicado, no solo el paquete local.</label></li>
+      <li><label><input type="checkbox" />La ejecución de ETL y la
+      actualización de Power BI se verifican por separado.</label></li>
+      </ul>
+      <h2 id="glosario-breve">10. Glosario breve</h2>
+      <table>
+      <colgroup>
+      <col style="width: 50%" />
+      <col style="width: 50%" />
+      </colgroup>
+      <thead>
+      <tr>
+      <th>Término</th>
+      <th>Significado</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr>
+      <td>Control Flow</td>
+      <td>Grafo de tareas, contenedores y precedencias de un
+      paquete.</td>
+      </tr>
+      <tr>
+      <td>Data Flow</td>
+      <td>Pipeline de filas que conecta orígenes, transformaciones y
+      destinos.</td>
+      </tr>
+      <tr>
+      <td>Connection Manager</td>
+      <td>Configuración reutilizable para acceder a una fuente o
+      destino.</td>
+      </tr>
+      <tr>
+      <td>Precedence Constraint</td>
+      <td>Condición que determina cuándo puede empezar una tarea
+      siguiente.</td>
+      </tr>
+      <tr>
+      <td><code>ID_CARGA</code></td>
+      <td>Identificador de auditoría que relaciona filas y resultados
+      con una ejecución ETL.</td>
+      </tr>
+      <tr>
+      <td><code>.dtsx</code></td>
+      <td>Archivo de paquete SSIS.</td>
+      </tr>
+      <tr>
+      <td><code>.ispac</code></td>
+      <td>Artefacto de despliegue de un proyecto SSIS.</td>
+      </tr>
+      <tr>
+      <td>SSISDB</td>
+      <td>Catálogo de Integration Services donde se despliegan,
+      configuran y monitorean proyectos.</td>
+      </tr>
+      <tr>
+      <td>Environment reference</td>
+      <td>Asociación entre un proyecto SSISDB y un entorno de
+      configuración.</td>
+      </tr>
+      </tbody>
+      </table>
+    </article>
+    <div class="article-end"><span class="brand-mark brand-mark-small" aria-hidden="true">CM</span><div><strong>Centro Médico</strong><span>Documentación del data warehouse hospitalario</span></div></div>
+  </div>
+</section>
+
+  </main>
+  <footer class="footer"><div class="page-width"><span>Carlos Soto <span class="footer-dot">·</span> Analista de Inteligencia de Datos</span><span>Documentación técnica</span></div></footer>
+</body>
+</html>

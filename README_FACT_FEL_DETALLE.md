@@ -9,10 +9,14 @@ Esta carpeta conserva el diseño y los scripts utilizados para incorporar el
 detalle de facturación electrónica FEL al data warehouse hospitalario. Esta
 guía describe lo que hacen los archivos, sus dependencias y cómo comprobar el
 resultado. El explorador SQL muestra instalada la tabla y el procedimiento de
-carga. Sin embargo, en la consulta de SQL Agent/SSISDB del 07/12/2026 no se
-encontró un job ni una ejecución del paquete FEL; el `ETL_03` local tampoco
-apareció en el maestro desplegado consultado. Por tanto, el código instalado
-está presente, pero su operación automática no quedó confirmada.
+carga. La consulta de solo lectura del 08/12/2026 encontró dos registros
+`FACT_OK` de `ETL_FACT_FEL` en el control ETL, ambos con 1,772,573 filas
+válidas y cero eliminaciones reportadas. No se encontró un job de SQL Agent ni
+una ejecución FEL en SSISDB; el `ETL_03` local tampoco apareció en el maestro
+desplegado consultado. Los registros confirman ejecuciones satisfactorias del
+procedimiento, pero no identifican si fueron manuales o disparadas por otro
+mecanismo. Por tanto, su operación automática en el maestro no quedó
+confirmada.
 
 La fact FEL es independiente de `FACT_ATENCIONES`: representa líneas de
 documentos FEL, no atenciones. Ambas comparten `DIM_FECHA`, pero no existe una
@@ -42,31 +46,21 @@ diagrama. `sysdiagrams` figura en el diseño como metadato de SQL Server y no
 es una tabla analítica del modelo.
 
 La estructura previa de dimensiones y `FACT_ATENCIONES` está en
-[estructura DW](../DW_HOSPITAL_SQL/02_DW/01_DW_HOSPITAL_ESTRUCTURA.sql) y el control ETL base
-en [staging](../DW_HOSPITAL_SQL/01_STAGING/DW_HOSPITAL_STAGING_SQLServer2019.sql). La guía
-general y sus limitaciones están en [LEEME.txt](../DW_HOSPITAL_SQL/LEEME.txt).
+[estructura DW](02_DW/01_DW_HOSPITAL_ESTRUCTURA.sql) y el control ETL base
+en [staging](01_STAGING/DW_HOSPITAL_STAGING_SQLServer2019.sql). La guía
+general y sus limitaciones están en
+[la guía del proyecto](README_PROYECTO_DW_SSIS_POWER_BI.md).
 
 ## 3. Modelo y grano
 
-```text
-FEL.dbo.Dte (cabecera) -- IdDte --> FEL.dbo.DteDetalle (líneas)
-                                            |
-                                            v
-                              dbo.FACT_FEL_DETALLE
-                                            |
-                                  SK_FECHA_DTE (muchos)
-                                            |
-                                  SK_FECHA (uno)
-                                            v
-                                    dbo.DIM_FECHA
-```
+![Diagrama de la carga FEL y su relacion con la dimension de fecha](sitio/ssis-fel-modelo.svg)
 
 El grano es **una fila por `DteDetalle.IdDetalle` seleccionado**.
 `ID_DETALLE` es la clave primaria de la fact, no una identidad generada por
 el DW. `ID_DTE` y `LINEA` permiten identificar la cabecera y la línea de
 origen. La única FK creada por el procedimiento es
-`SK_FECHA_DTE -> DIM_FECHA.SK_FECHA`, obtenida comparando la fecha sin hora de
-`Dte.FechaDte` con `DIM_FECHA.FECHA`.
+La FK `FACT_FEL_DETALLE.SK_FECHA_DTE` referencia `DIM_FECHA.SK_FECHA`; se
+obtiene comparando la fecha sin hora de `Dte.FechaDte` con `DIM_FECHA.FECHA`.
 
 La descripción, cliente, NIT, convenio y establecimiento se guardan como
 atributos de texto en la fact. `NM_CONVENIO` no es una FK a `DIM_CONVENIO`;

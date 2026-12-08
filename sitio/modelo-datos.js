@@ -31,7 +31,8 @@ window.MODELO_DBML = {
           "notNull": false,
           "note": ""
         }
-      ]
+      ],
+      "note": "Grano: una fila por hora del día, de 0 a 23."
     },
     {
       "name": "DIM_PACIENTE",
@@ -64,7 +65,8 @@ window.MODELO_DBML = {
           "notNull": false,
           "note": ""
         }
-      ]
+      ],
+      "note": "Grano: una fila por código de paciente; SK_PACIENTE es la clave sustituta."
     },
     {
       "name": "DIM_SERVICIO",
@@ -125,7 +127,8 @@ window.MODELO_DBML = {
           "notNull": false,
           "note": ""
         }
-      ]
+      ],
+      "note": "Grano: una fila por código de origen de atención CD_ORI_ATE."
     },
     {
       "name": "FACT_ATENCIONES",
@@ -305,7 +308,8 @@ window.MODELO_DBML = {
           "notNull": false,
           "note": ""
         }
-      ]
+      ],
+      "note": "Grano del procedimiento local: una fila por SISTEMA_ORIGEN + CD_ATENDIMENTO. Contrastar con la definición física instalada."
     },
     {
       "name": "sysdiagrams",
@@ -345,7 +349,8 @@ window.MODELO_DBML = {
           "notNull": false,
           "note": ""
         }
-      ]
+      ],
+      "note": "Metadatos de diagramas de SQL Server; no forma parte del modelo analítico."
     },
     {
       "name": "DIM_FECHA",
@@ -434,7 +439,8 @@ window.MODELO_DBML = {
           "notNull": false,
           "note": ""
         }
-      ]
+      ],
+      "note": "Grano: una fila por fecha calendario; SK_FECHA usa el formato AAAAMMDD."
     },
     {
       "name": "DIM_CONVENIO",
@@ -495,7 +501,8 @@ window.MODELO_DBML = {
           "notNull": false,
           "note": ""
         }
-      ]
+      ],
+      "note": "Grano: una fila por código de convenio CD_CONVENIO."
     },
     {
       "name": "FACT_FEL_DETALLE",
@@ -675,7 +682,8 @@ window.MODELO_DBML = {
           "notNull": true,
           "note": ""
         }
-      ]
+      ],
+      "note": "Hecho independiente de FACT_ATENCIONES. Solo se cargan documentos vigentes (FechaAnulacion IS NULL); si uno se anula después, la sincronización debe retirar sus detalles. Los importes firmados siguen la consulta original: el tipo 3 invierte signo en HCM, pero no en CHM."
     }
   ],
   "refs": [

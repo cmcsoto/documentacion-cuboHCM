@@ -148,23 +148,40 @@ a:focus-visible, summary:focus-visible { outline: 3px solid #d99a2b; outline-off
 .model-toolbar button { min-width: 36px; min-height: 34px; padding: 5px 10px; border: 1px solid #d5e4e9; border-radius: 6px; background: white; color: var(--navy); font: inherit; font-weight: 700; cursor: pointer; }
 .model-toolbar button:hover { background: #e8f4f6; }
 .model-toolbar button:focus-visible { outline: 3px solid #d99a2b; outline-offset: 2px; }
+.model-explorer-controls { display: grid; grid-template-columns: minmax(190px, 1fr) minmax(300px, 1.5fr) auto; align-items: end; gap: 12px; padding: 12px 18px; border-bottom: 1px solid #edf2f4; color: #617987; font-size: 12px; }
+.model-search { display: grid; gap: 5px; color: var(--navy); font-size: 11px; font-weight: 700; }
+.model-search input { width: 100%; min-height: 34px; padding: 6px 10px; border: 1px solid #d5e4e9; border-radius: 6px; background: white; color: var(--navy); font: inherit; font-weight: 400; }
+.model-search input:focus-visible { outline: 3px solid #d99a2b; outline-offset: 2px; }
+.model-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; min-width: 0; margin: 0; padding: 7px 10px; border: 1px solid #e0e9ed; border-radius: 6px; }
+.model-filters legend { padding: 0 4px; color: var(--navy); font-size: 11px; font-weight: 700; }
+.model-filters label { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.model-filters input { accent-color: #18869a; }
+#model-results-count { padding-bottom: 8px; white-space: nowrap; }
 .model-workspace { display: grid; grid-template-columns: minmax(0, 1fr) 310px; }
 .model-canvas { min-width: 0; display: flex; align-items: center; background: #f4f8fa; cursor: grab; touch-action: none; }
 .model-canvas.dragging { cursor: grabbing; }
 .model-canvas svg { display: block; width: 100%; aspect-ratio: 1170 / 530; }
 .model-edge { fill: none; stroke: #a7bdc8; stroke-width: 2; }
 .model-edge.selected { stroke: #18869a; stroke-width: 3; }
-.model-node { cursor: pointer; }
+.model-node { cursor: grab; }
+.model-node.dragging { cursor: grabbing; }
 .model-node rect { fill: white; stroke: #d3e2e8; stroke-width: 1.5; }
 .model-node:hover rect, .model-node.selected rect { fill: #e9f6f7; stroke: #18869a; stroke-width: 2; }
 .model-node:focus-visible { outline: none; }
 .model-node:focus-visible rect { stroke: #d99a2b; stroke-width: 3; }
 .model-node-title { fill: #0b3a53; font-size: 16px; font-weight: 700; }
 .model-node-subtitle { fill: #617987; font-size: 12px; }
+.model-node-description { fill: #617987; font-size: 10px; }
 .model-detail { max-height: 450px; overflow: auto; padding: 20px; border-left: 1px solid #e0e9ed; overflow-wrap: anywhere; }
 .model-detail h2 { margin: 0; color: var(--navy); font-size: 16px; }
 .model-detail h3 { margin: 22px 0 8px; color: var(--navy); font-size: 13px; }
 .model-detail p, .model-detail li { color: var(--muted); font-size: 12px; }
+.model-detail .model-table-summary { margin: 8px 0 16px; padding: 10px; border-left: 3px solid #18869a; background: #f1f8f9; color: #355565; line-height: 1.5; }
+.model-detail .model-evidence { padding: 9px 10px; border-radius: 6px; background: #f4f8fa; line-height: 1.5; }
+.model-detail-facts { display: grid; grid-template-columns: 1fr; gap: 8px; margin: 12px 0; }
+.model-detail-facts div { min-width: 0; }
+.model-detail-facts dt { color: var(--navy); font-size: 11px; font-weight: 700; }
+.model-detail-facts dd { margin: 2px 0 0; color: #718692; font-size: 11px; line-height: 1.5; }
 .model-detail ul { margin: 0; padding-left: 18px; }
 .model-fields { margin: 16px 0 0; }
 .model-fields dt { margin-top: 10px; color: var(--navy); font-size: 11px; font-weight: 700; }
@@ -248,6 +265,8 @@ a:focus-visible, summary:focus-visible { outline: 3px solid #d99a2b; outline-off
   .overview-strip > div { padding: 17px 16px; border-bottom: 1px solid #e8eef2; }
   .section-heading { display: block; }
   .section-heading > p { margin-top: 12px; }
+  .model-explorer-controls { grid-template-columns: 1fr; }
+  #model-results-count { padding-bottom: 0; }
   .site-nav > div { gap: 0 16px; }
   .architecture { padding-top: 52px; }
   .status-summary { grid-template-columns: 1fr; }
